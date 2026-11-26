@@ -9,11 +9,15 @@ function initPageHead(getHead, isActive) {
   const sync = () => {
     const head = window.innerWidth >= 768 && isActive() && getHead();
     // swap only once the head has reached the very top, so nothing jumps
-    const on = !!head && window.scrollY > 0 && head.getBoundingClientRect().top <= 0.5;
+    const innerScroll = main.matches('.is-detail, .create-main') && window.innerWidth >= 768;
+    const on = !!head && (innerScroll
+      ? main.scrollTop > 0
+      : window.scrollY > 0 && head.getBoundingClientRect().top <= 0.5);
     document.body.classList.toggle('hdr-hide', on);
     if (on) bar.style.left = main.getBoundingClientRect().left + 'px';
   };
   window.addEventListener('scroll', sync, { passive: true });
+  main.addEventListener('scroll', sync, { passive: true });
   window.addEventListener('resize', sync);
   return sync;
 }

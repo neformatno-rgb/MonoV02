@@ -1,7 +1,6 @@
 /* Component: page head — «← Title» on the left, square action buttons on the right.
    Markup: <div class="phead"><button class="dback">…</button><span class="phead-sp"></span><button class="sq">…</button></div>
-   Desktop: sticks to the top while scrolling; once it reaches the top the app header to the right of the side menu
-   is covered by a white band (.dbar) and the head sits on it. Burger and side menu stay put. JS: js/page-head.js */
+   Desktop: sticks to the top while scrolling on the canvas background. JS: js/page-head.js */
 
 .phead {
   display: flex;
@@ -93,33 +92,25 @@
 
   body.hdr-hide .phead {
     z-index: 17;
-    background: transparent;
-    box-shadow: none;
+    background: var(--bg);
+    box-shadow: 0 0 0 24px var(--bg);
   }
 
   .dbar {
-    position: fixed;
-    top: 0;
-    right: 0;
-    height: 64px;
-    z-index: 16;
-    background: var(--surface);
-    pointer-events: none;
-    opacity: 0;
-  }
-
-  body.hdr-hide .dbar {
-    opacity: 1;
+    display: none;
   }
 
   /* things that stick under the head move up with it */
-  body.hdr-hide .dr,
+  body.hdr-hide .dr {
+    top: 52px;
+  }
+
   body.hdr-hide .ck-r {
     top: 76px;
   }
 
   body.hdr-hide .dsec {
-    scroll-margin-top: 76px;
+    scroll-margin-top: 52px;
   }
 }
 

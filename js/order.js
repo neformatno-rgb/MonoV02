@@ -157,13 +157,15 @@ function renderDetail() {
 function showDetail(id, push) {
   const o = ALL.find((x) => x.id === id);
   if (!o) return hideDetail(false);
-  if (V.id === null) V.listY = window.scrollY;
+  if (o.pickup) return location[push ? 'assign' : 'replace']('?view=created&id=' + encodeURIComponent(id));
+  if (V.id === null) V.listY = window.innerWidth >= 768 ? mainEl.scrollTop : window.scrollY;
   if (V.id !== id) Object.assign(V, { edit: false, seg: 'tariff', pay: true, map: false, only: false, closed: {}, docs: {}, odocs: { 0: true, 1: true, 2: true }, offer: '' });
   V.id = id;
   if (push) { try { history.pushState({ order: id }, '', '#' + encodeURIComponent(id)); } catch (e) {} }
   mainEl.classList.add('is-detail');
   renderDetail();
-  window.scrollTo(0, 0);
+  if (window.innerWidth >= 768) mainEl.scrollTop = 0;
+  else window.scrollTo(0, 0);
   const b = detailEl.querySelector('.dback'); if (b) b.focus({ preventScroll: true });
 }
 function hideDetail(push) {
@@ -172,7 +174,8 @@ function hideDetail(push) {
   if (push) { try { history.pushState({}, '', location.pathname + location.search); } catch (e) {} }
   mainEl.classList.remove('is-detail');
   render();
-  window.scrollTo(0, V.listY);
+  if (window.innerWidth >= 768) mainEl.scrollTop = V.listY;
+  else window.scrollTo(0, V.listY);
   const card = document.querySelector('.order[data-id="' + id + '"]'); if (card) card.focus({ preventScroll: true });
 }
 const fromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && ALL.some((x) => x.id === id)) showDetail(id, false); else hideDetail(false); };
@@ -181,7 +184,7 @@ window.addEventListener('hashchange', fromHash);
 
 // open from the list: any click on a card that isn't one of its buttons
 $('list').addEventListener('click', (e) => {
-  if (e.target.closest('button,a,input,select')) return;
+  if (e.target.closest('button,a,input,select,summary')) return;
   const c = e.target.closest('.order[data-id]'); if (c) showDetail(c.dataset.id, true);
 });
 $('list').addEventListener('keydown', (e) => {
@@ -190,7 +193,7 @@ $('list').addEventListener('keydown', (e) => {
   e.preventDefault(); showDetail(c.dataset.id, true);
 });
 // «Поиск грузов» in the menu returns to the list
-document.querySelectorAll('#side .nv.on, .bnav .bn.on').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); hideDetail(true); }));
+document.querySelectorAll('#side .nv.on, .bnav .bn.on').forEach((a) => a.addEventListener('click', (e) => { if (V.id !== null) { e.preventDefault(); hideDetail(true); } }));
 
 detailEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-d]'); if (!b) return;
@@ -282,3 +285,27 @@ if (location.hash.length > 1) fromHash();
 // sticky page head (component): «К грузам» + actions replace the app header while scrolling
 const hdrSync = initPageHead(() => detailEl.querySelector('.phead'), () => mainEl.classList.contains('is-detail'));
 new MutationObserver(hdrSync).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
+
+// Keep the price panel beside the internally scrolling order content.
+function syncPricePanel() {
+  const panel = detailEl.querySelector('.dr');
+  if (!panel) return;
+  const pin = mainEl.classList.contains('is-detail') && window.innerWidth >= 1024 && mainEl.scrollTop > 0;
+  if (!pin) {
+    panel.style.position = '';
+    panel.style.top = '';
+    panel.style.left = '';
+    panel.style.width = '';
+    panel.style.zIndex = '';
+    return;
+  }
+  const width = window.innerWidth < 1280 ? 340 : 400;
+  panel.style.position = 'fixed';
+  panel.style.top = '84px';
+  panel.style.left = (detailEl.getBoundingClientRect().right - width) + 'px';
+  panel.style.width = width + 'px';
+  panel.style.zIndex = '12';
+}
+mainEl.addEventListener('scroll', syncPricePanel, { passive: true });
+window.addEventListener('resize', syncPricePanel);
+new MutationObserver(syncPricePanel).observe(detailEl, { childList: true });

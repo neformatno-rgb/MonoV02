@@ -1,35 +1,39 @@
 /* Layout: side menu and phone bottom navigation */
 
 .side {
-  position: sticky;
-  top: 64px;
-  align-self: flex-start;
-  height: calc(100vh - 64px);
+  position: fixed;
+  inset: 80px auto 0 0;
+  z-index: 14;
+  height: auto;
   flex-shrink: 0;
-  width: 64px;
-  padding: 16px 8px 16px max(8px,env(safe-area-inset-left,0px));
+  width: 66px;
+  /* 13px + 36px item + 17px: icon center is x=31px, like the logo. */
+  padding: 0 17px 14px 13px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   overflow: hidden;
   transition: width 260ms cubic-bezier(.2,.8,.2,1);
 }
 
 .side.open {
-  width: 236px;
+  width: 220px;
+  padding-right: 13px;
+  padding-left: 13px;
 }
 
 .nv {
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: var(--t2);
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 8px;
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -39,7 +43,14 @@
 }
 
 .nv svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
   flex-shrink: 0;
+}
+
+.side .nv svg path[fill]:not([fill="none"]) {
+  fill: currentColor;
 }
 
 .nv:hover {
@@ -63,6 +74,16 @@
   opacity: 1;
 }
 
+.side:not(.open) .lb,
+.side:not(.open) .end {
+  display: none;
+}
+
+.side.open .nv {
+  justify-content: flex-start;
+  padding: 0 8px;
+}
+
 .nv .end {
   margin-left: auto;
   display: flex;
@@ -72,14 +93,195 @@
   display: none;
 }
 
-@media (max-width:1279px) {
-  .side.open {
-    width: 64px;
+@media (min-width:768px) {
+  html:has(.main:not(.is-detail) #fcard),
+  html:has(.main:is(.is-detail, .create-main)) {
+    overflow: hidden;
   }
 
-  .side .lb,
-  .side .end {
-    opacity: 0!important;
+  body:has(.main:not(.is-detail) #fcard),
+  .app:has(.main:not(.is-detail) #fcard),
+  body:has(.main:is(.is-detail, .create-main)),
+  .app:has(.main:is(.is-detail, .create-main)) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .row:has(.main:not(.is-detail) #fcard),
+  .row:has(.main:is(.is-detail, .create-main)) {
+    min-height: 0;
+  }
+
+  /* Desktop shell — two states from the supplied layouts:
+     compact 66px rail and expanded 220px navigation. */
+  .top {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 16;
+    width: 66px;
+    height: 80px;
+    padding: 32px 15px 16px;
+    align-items: flex-start;
+    background: var(--surface);
+  }
+
+  .top > span,
+  .top .hbtns,
+  .top .mhead {
+    display: none !important;
+  }
+
+  .top .brand {
+    order: 0;
+    height: 32px;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .top .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .top #navBtn {
+    position: absolute;
+    inset: 32px auto auto 15px;
+    width: 32px;
+    height: 32px;
+    opacity: 0;
+  }
+
+  .row {
+    min-height: 100vh;
+    padding-left: 66px;
+  }
+
+  .main {
+    margin: 12px 12px 12px 0;
+    border-radius: 18px;
+    padding: 20px 12px 40px 24px;
+  }
+
+  .main:is(.is-detail, .create-main) {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+
+  .main:is(.is-detail, .create-main)::before {
+    content: "";
+    position: fixed;
+    inset: 12px 12px 12px 66px;
+    z-index: -1;
+    border-radius: 18px;
+    background: var(--bg);
+    pointer-events: none;
+  }
+
+  .corner {
+    display: none;
+  }
+
+  body.menu-open .top {
+    width: 220px;
+    padding: 32px 15px 16px;
+  }
+
+  body.menu-open .top .brand {
+    gap: 9px;
+    font-size: 20px;
+  }
+
+  body.menu-open .top .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  body.menu-open .top #navBtn {
+    inset: 32px 15px auto auto;
+    width: 32px;
+    height: 32px;
+    opacity: 1;
+  }
+
+  body.menu-open .row {
+    padding-left: 220px;
+  }
+
+  body.menu-open .main {
+    margin: 16px 12px 2px 0;
+    border-radius: 18px;
+    padding: 16px 12px 40px 24px;
+  }
+
+  .main:not(.is-detail):has(#fcard) {
+    position: relative;
+    isolation: isolate;
+    height: calc(100dvh - 24px);
+    margin: 12px 0;
+    padding-right: 24px;
+    padding-bottom: 16px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    background: transparent;
+  }
+
+  body .main:is(.is-detail, .create-main) {
+    height: calc(100dvh - 24px);
+    margin: 12px 0;
+    padding-right: 24px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+
+  .main:not(.is-detail):has(#fcard)::before {
+    content: "";
+    position: fixed;
+    inset: 12px 12px 12px 66px;
+    z-index: -1;
+    border-radius: 18px;
+    background: var(--bg);
+    pointer-events: none;
+  }
+
+  body.menu-open .main:not(.is-detail):has(#fcard)::before {
+    left: 220px;
+  }
+
+  body.menu-open .main:is(.is-detail, .create-main)::before {
+    inset: 12px 12px 12px 220px;
+  }
+
+
+  .nav-legacy {
+    display: none;
+  }
+
+  .nav-avatar {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    margin-left: -6px;
+    margin-right: -6px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--subtle);
+    color: var(--t1);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .side.open .nav-avatar {
+    margin-right: 0;
+  }
+
+  .nav-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 }
 

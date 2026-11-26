@@ -10,6 +10,7 @@
   /* Lines */
   --line: var(--slate-100);
   --border: var(--slate-300);
+  --input-border: var(--slate-150);
   /* Text */
   --t1: var(--slate-900);
   --t2: var(--slate-600);
@@ -58,6 +59,7 @@
     /* Lines */
     --line: var(--graphite-700);
     --border: var(--graphite-500);
+    --input-border: var(--border);
     /* Text */
     --t1: var(--graphite-50);
     --t2: var(--graphite-200);
@@ -106,6 +108,7 @@
   /* Lines */
   --line: var(--graphite-700);
   --border: var(--graphite-500);
+  --input-border: var(--border);
   /* Text */
   --t1: var(--graphite-50);
   --t2: var(--graphite-200);

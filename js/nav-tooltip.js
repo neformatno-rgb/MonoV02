@@ -16,13 +16,20 @@ const show = (el) => {
   el.setAttribute('aria-describedby','navTip');
   requestAnimationFrame(() => tip.classList.add('show'));
 };
-side.querySelectorAll('.nv').forEach(el => {
-  el.addEventListener('mouseenter', () => show(el));
-  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(el); });
-  el.addEventListener('mouseleave', hide);
-  el.addEventListener('blur', hide);
-  el.addEventListener('click', hide);
+side.addEventListener('mouseover', e => {
+  const el = e.target.closest('.nv');
+  if (el && !el.contains(e.relatedTarget)) show(el);
 });
+side.addEventListener('mouseout', e => {
+  const el = e.target.closest('.nv');
+  if (el && !el.contains(e.relatedTarget)) hide();
+});
+side.addEventListener('focusin', e => {
+  const el = e.target.closest('.nv');
+  if (el && el.matches(':focus-visible')) show(el);
+});
+side.addEventListener('focusout', hide);
+side.addEventListener('click', hide);
 side.addEventListener('scroll', hide, true);
 window.addEventListener('scroll', hide, {passive:true});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });

@@ -17,11 +17,7 @@
     body: { label: 'Тип кузова', ph: 'Любой', items: BODY_KINDS },
   };
   const opts = (id) => Array.from($(id).options).filter((o) => o.value).map((o) => [o.value, o.text]);
-  const SINGLE = {
-    cap: { label: 'Грузоподъемность, т', items: opts('fCap') },
-    vol: { label: 'Объем, м³', items: opts('fVol') },
-    wt: { label: 'Вес груза, т', items: opts('fWt') },
-  };
+  const SINGLE = placement ? { status: { items: opts('fStatus') } } : {};
 
   const root = document.createElement('div');
   root.className = 'fd-root'; root.hidden = true;
@@ -40,7 +36,7 @@
 
   const sel = (k) => (S[k] ? S[k].split(',') : []);
   const anyType = () => types.some((t) => S.types[t]);
-  const active = () => !!(S.from || S.to || S.body || S.day || S.cap || S.vol || S.wt || anyType());
+  const active = () => !!(S.from || S.to || S.body || S.day || S.status || S.cap || S.vol || S.wt || anyType());
 
   // a select-looking field: value (or placeholder), «×» when filled, chevron otherwise
   const field = (k, text, filled, icon) =>
@@ -61,7 +57,7 @@
       while (n > 0 && t.scrollWidth > t.clientWidth + 0.5) { n--; drawN(n); }
     });
   }
-  const singleField = (k) => { const it = SINGLE[k].items.find((x) => x[0] === S[k]); return field(k, it ? it[1] : 'Любой', !!it); };
+  const singleField = (k) => { const it = SINGLE[k].items.find((x) => x[0] === S[k]); return field(k, it ? it[1] : 'Статус', !!it); };
   const wrap = (label, inner, id) => '<div class="fd-field"><span class="fd-label"' + (id ? ' id="' + id + '"' : '') + '>' + label + '</span>' + inner + '</div>';
 
   // «Грузоподъемность», «Объем», «Вес груза»: free range «от … до …» (stored as "a-b", see rangeText)
@@ -100,9 +96,10 @@
       wrap('Дата погрузки', field('day', r ? rangeLabel(r) : 'Любая дата', !!r, IC.cal)) +
       wrap('Тип кузова', multiField('body')) +
       wrap('Тип заказа', '<div class="fd-chips" role="group" aria-labelledby="fdType">' + types.map((t) => '<button type="button" class="chip" data-f="type" data-v="' + esc(t) + '" aria-pressed="' + !!S.types[t] + '">' + esc(t === 'Встречное' ? 'Встречное предложение' : t) + '</button>').join('') + '</div>', 'fdType') +
-      wrap('Грузоподъемность, т', rangePair('cap')) +
-      wrap('Объем, м³', rangePair('vol')) +
-      wrap('Вес груза, т', rangePair('wt'));
+      (placement ? wrap('Статус', singleField('status')) :
+        wrap('Грузоподъемность, т', rangePair('cap')) +
+        wrap('Объем, м³', rangePair('vol')) +
+        wrap('Вес груза, т', rangePair('wt')));
     root.querySelector('.fd-go').textContent = n ? 'Показать ' + n + ' ' + plural(n) : 'Ничего не найдено';
     root.querySelector('.fd-reset').disabled = !active();
     fitTags();
@@ -124,7 +121,7 @@
       '<div class="fdm-dates">' + date(0, 'Дата с') + date(1, 'Дата по') + '</div>' +
       multiField('body').replace('inp fd-sel', 'inp fd-sel fdm-fld').replace('>' + MULTI.body.ph + '<', '>Тип кузова<') +
       '<div class="fdm-types" role="group" aria-label="Тип заказа">' + types.map((t) => '<button type="button" class="fdm-chip" data-f="type" data-v="' + esc(t) + '" aria-pressed="' + !!S.types[t] + '">' + esc(t) + '</button>').join('') + '</div>' +
-      ['cap', 'vol', 'wt'].map((k) => '<div class="fdm-range"><span class="fdm-rl">' + RANGE[k].label + ', ' + RANGE[k].unit + '</span>' + rangePair(k) + '</div>').join('');
+      (placement ? singleField('status').replace('inp fd-sel', 'inp fd-sel fdm-fld') : ['cap', 'vol', 'wt'].map((k) => '<div class="fdm-range"><span class="fdm-rl">' + RANGE[k].label + ', ' + RANGE[k].unit + '</span>' + rangePair(k) + '</div>').join(''));
     root.querySelector('.fd-go').textContent = n ? 'Найти груз · ' + n : 'Ничего не найдено';
     root.querySelector('.fd-reset').disabled = !active();
     fitTags();
@@ -212,7 +209,7 @@
     const k = b.dataset.k;
     switch (b.dataset.f) {
       case 'close': close(); break;
-      case 'reset': closeMenu(); dpClose(); set({ from: '', to: '', body: '', day: '', cap: '', vol: '', wt: '', types: {} }); break; // the search query stays
+      case 'reset': closeMenu(); dpClose(); set({ from: '', to: '', body: '', day: '', cap: '', vol: '', wt: '', status: '', types: {} }); break; // the search query stays
       case 'swap': closeMenu(); set({ from: S.to, to: S.from }); break;
       case 'type': closeMenu(); set({ types: Object.assign({}, S.types, { [b.dataset.v]: !S.types[b.dataset.v] }) }); break;
       case 'clear': e.stopPropagation(); closeMenu(); dpClose(); set({ [k]: '' }); break;

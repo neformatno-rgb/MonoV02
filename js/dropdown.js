@@ -8,10 +8,10 @@ const fill = (el, first, vals, fmt) => { el.innerHTML = '<option value="">' + fi
 
 // ---------- custom dropdowns for inputs ----------
 const dds = Array.from(document.querySelectorAll('[data-dd]'));
-function buildMenus() {
-  dds.forEach((w) => {
+function buildMenus(fields = dds) {
+  fields.forEach((w) => {
     const sel = w.querySelector('select'); const menu = w._menu || w.querySelector('.menu');
-    menu.innerHTML = Array.from(sel.options).map((o) => '<button type="button" class="mi" role="option" data-v="' + esc(o.value) + '">' + esc(o.value ? o.text : 'Любой') + '</button>').join('');
+    menu.innerHTML = Array.from(sel.options).map((o) => '<button type="button" class="mi" role="option" data-v="' + esc(o.value) + '">' + esc(o.value ? o.text : w.dataset.emptyLabel || 'Любой') + '</button>').join('');
   });
 }
 function syncDD() {
@@ -28,7 +28,7 @@ function closeDD(except) {
   if (typeof msClose === 'function' && except !== 'ms') msClose();
   dds.forEach((w) => { if (w !== except && w.classList.contains('open')) { w.classList.remove('open'); w._menu.classList.remove('open'); w.querySelector('.fv-btn').setAttribute('aria-expanded', 'false'); } });
 }
-dds.forEach((w) => {
+function bindDropdown(w) {
   const btn = w.querySelector('.fv-btn'); const menu = w.querySelector('.menu'); const sel = w.querySelector('select');
   w._menu = menu; document.body.appendChild(menu);
   const clr = w.querySelector('.dd-clear, .fld-clear');
@@ -49,9 +49,17 @@ dds.forEach((w) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); (items[i + 1] || items[0]).focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); }
     else if (e.key === 'Escape') { closeDD(); btn.focus(); }
+    else if (e.key === 'Tab' && w.hasAttribute('data-empty-label')) { closeDD(); btn.focus(); }
   });
   w.addEventListener('click', (e) => { if (e.target === w) btn.click(); });
-});
+}
+dds.forEach(bindDropdown);
+function registerDropdowns(fields) {
+  dds.push(...fields);
+  fields.forEach(bindDropdown);
+  buildMenus(fields);
+  syncDD();
+}
 function placeMenu(w) {
   const r = w.getBoundingClientRect(); const m = w._menu;
   const w2 = Math.max(r.width, w.classList.contains('dd') || w.classList.contains('ddl') ? (m.classList.contains('rmenu') ? 264 : 200) : 0);
@@ -84,7 +92,7 @@ function rangeSync() {
   });
 }
 Object.keys(RANGE_DD).forEach((id) => {
-  const R = RANGE_DD[id]; const w = $(id).closest('[data-dd]'); const m = w._menu; R.menu = m;
+  const R = RANGE_DD[id]; const w = $(id)?.closest('[data-dd]'); if (!w) return; const m = w._menu; R.menu = m;
   const v = ALL.map(R.val); const lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
   m.classList.add('rmenu'); m.setAttribute('role', 'dialog');
   m.innerHTML = '<div class="inp-pair" role="group" aria-label="' + R.label + ', ' + R.unit + '">' +

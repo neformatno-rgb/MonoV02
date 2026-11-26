@@ -191,13 +191,17 @@
   }
 }
 
-/* Sticky filter card: sticks under the header while scrolling; the sort/VAT bar hides meanwhile */
+/* The filter card sticks at the 12px top edge of the desktop content pane. */
 @media (min-width:768px) {
   .fcard {
     position: sticky;
-    top: calc(68px + env(safe-area-inset-top,0px));
+    top: -20px;
     z-index: 12;
     transition: box-shadow 200ms;
+  }
+
+  body.menu-open .fcard {
+    top: -16px;
   }
 
   .fcard.stuck {
@@ -209,3 +213,6 @@
     display: none;
   }
 }
+
+.filter-group-spacer { width: 4px; }
+.main:has(.placement-controls) .filter-group-spacer { display: none; }

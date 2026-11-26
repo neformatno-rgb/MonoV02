@@ -4,7 +4,7 @@
 // ---------- search collapses into an icon button when the tabs row is tight ----------
 const srch = $('srch'), srchBtn = $('srchBtn'), tabsRow = srch.parentElement;
 function fitSearch() {
-  if (window.matchMedia('(max-width:767px)').matches) { srch.classList.remove('collapsed', 'expanded'); srchBtn.setAttribute('aria-expanded', 'true'); return; }
+  if (placement || window.matchMedia('(max-width:767px)').matches) { srch.classList.remove('collapsed', 'expanded'); srchBtn.setAttribute('aria-expanded', 'true'); return; }
   const tabsW = Array.from(tabsRow.querySelectorAll('.tab')).reduce((a, t) => a + t.offsetWidth + 8, 0);
   const tight = tabsW + 260 + 16 > tabsRow.clientWidth;
   srch.classList.toggle('collapsed', tight);

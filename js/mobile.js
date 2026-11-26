@@ -11,10 +11,10 @@ const hms = (t) => [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((
 function mCardHTML(o, price, saved) {
   const X = orderInfo(o);
   const tag = (t) => '<span class="tag ' + (t === 'Фикс' ? 't-fix' : t === 'Аукцион' ? 't-auc' : 't-cnt') + '"' + (t === 'Аукцион' ? ' data-auc="' + o.id + '"' : '') + '>' + t + (t === 'Аукцион' ? ' (' + hms(aucLeft(o)) + ')' : '') + '</span>';
-  const pt = (k, city, day, key) => '<div class="mpt ' + k + '"><i></i><span><span class="c">' + esc(city) + '</span><span class="w">' + winHTML(day, key) + '</span></span></div>';
+  const pt = (k, city, day, key) => '<div class="mpt ' + k + '"><i></i><span><span class="c">' + esc(city) + '</span><span class="w">' + (o.pickup ? placementDate(k === 'ld' ? o.pickup : o.delivery) : winHTML(day, key)) + '</span></span></div>';
   return '<div class="mc">' +
     '<div class="mch"><span class="mrate" aria-label="Рейтинг ' + o.rating + '">' + I.star + o.rating + '</span>' +
-      '<span class="mco"><small>' + esc(X.company) + '</small><b>' + o.id + '</b></span>' +
+      '<span class="mco"><small>' + esc(o.pickup ? 'Размещённая заявка' : X.company) + '</small><b>' + o.id + '</b></span>' +
       '<button type="button" class="msq" data-act="share" data-id="' + o.id + '" aria-label="Поделиться заявкой">' + DI.share + '</button>' +
       '<button type="button" class="msq" data-act="save" data-id="' + o.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Убрать из избранного' : 'В избранное') + '">' + BOOK24 + '</button></div>' +
     '<div class="mspec"><span>' + esc(bodyShort(o.body)) + ' | ' + loadType(o.body) + '</span><b>' + o.t + ' т | ' + o.pl + ' пл.</b></div>' +
@@ -38,12 +38,12 @@ function mSync() {
   if (S.body) parts.push(S.body.split(',').map((k) => k.toLowerCase()).join(', '));
   mSum.querySelector('span').textContent = parts.length ? parts.join(', ') : 'Откуда, куда, когда';
   mSum.classList.toggle('ph', !parts.length);
-  $('mSort').classList.toggle('on', S.sort !== 'default');
+  $('mSort')?.classList.toggle('on', S.sort !== 'default');
 }
 const mToggle = (open) => { mFields.classList.toggle('mf-open', open); mSum.setAttribute('aria-expanded', open); if (open && typeof msSync === 'function') msSync(); };
 mSum.addEventListener('click', () => mToggle(!mFields.classList.contains('mf-open')));
 $('mFlt').addEventListener('click', (e) => { e.stopPropagation(); mToggle(false); if (window.fdOpen) window.fdOpen(); });
-$('mSort').addEventListener('click', (e) => {
+$('mSort')?.addEventListener('click', (e) => {
   e.stopPropagation();
   const w = document.querySelector('[data-dd="sort"]'); w.querySelector('.fv-btn').click();
   if (!w.classList.contains('open')) return;
@@ -58,7 +58,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 document.querySelector('.mbk').addEventListener('click', () => { if (mainEl.classList.contains('is-detail')) hideDetail(true); else mNav(!document.body.classList.contains('mnav')); });
 $('mSub').addEventListener('click', () => toast('Подписка на этот поиск оформлена: новые грузы придут в уведомления'));
 const mTitle = document.querySelector('.mhead h2');
-const mHeadSync = () => { const det = mainEl.classList.contains('is-detail') && V.id; document.querySelector('.mbk').setAttribute('aria-label', det ? 'Назад' : 'Меню'); mTitle.textContent = det ? 'Просмотр заявки' : 'Поиск грузов'; mTitle.parentNode.classList.toggle('det', !!det); };
+const mHeadSync = () => { if (mainEl.classList.contains('create-main')) return; const det = mainEl.classList.contains('is-detail') && V.id; document.querySelector('.mbk').setAttribute('aria-label', det ? 'Назад' : 'Меню'); mTitle.textContent = det ? 'Просмотр заявки' : placement ? 'Размещение грузов' : 'Поиск грузов'; mTitle.parentNode.classList.toggle('det', !!det); };
 new MutationObserver(mHeadSync).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
 setTimeout(mHeadSync, 0); // also when the page opens straight on an order (#МО…)
 const _render = render;

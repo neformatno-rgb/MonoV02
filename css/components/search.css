@@ -5,6 +5,7 @@
   width: 260px;
   max-width: 100%;
   height: 32px;
+  border: 1px solid var(--input-border);
   border-radius: 8px;
   background: var(--surface);
   display: flex;
@@ -13,6 +14,8 @@
   gap: 4px;
   color: var(--t2);
 }
+
+.srch:focus-within { border-color: var(--accent); }
 
 .srch-btn {
   width: 24px;
@@ -96,4 +99,37 @@
     width: 100%;
     margin-left: 0;
   }
+}
+
+.placement-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.placement-controls > .tabs { min-width: 0; max-width: 100%; }
+.placement-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin-left: auto;
+  gap: 8px;
+}
+.placement-toolbar .srch { min-width: 0; border: 0; }
+#createFreight {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (max-width: 767px) {
+  .placement-controls > .tabs, .placement-toolbar { width: 100%; }
 }
