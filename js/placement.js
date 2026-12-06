@@ -24,8 +24,10 @@ const placementOrders = new Map(ALL.slice(0, publishedStatuses.length).map((orde
 
 const localPlacements = store.get('placements', []);
 if (placement) {
-  ALL.unshift(...localPlacements);
-  localPlacements.forEach((order) => placementOrders.set(order.id, publishedStatuses[0]));
+  const localIds = new Set(localPlacements.map((order) => order.id));
+  const remaining = ALL.filter((order) => !localIds.has(order.id));
+  ALL.splice(0, ALL.length, ...localPlacements, ...remaining);
+  localPlacements.forEach((order) => { if (!placementOrders.has(order.id)) placementOrders.set(order.id, publishedStatuses[0]); });
 }
 const placementDate = (date) => new Date(date + 'T00:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 

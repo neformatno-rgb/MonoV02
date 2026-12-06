@@ -7,7 +7,6 @@ const bodyShort = (b) => b.replace(/\s*\(.*\)$/, '');
 const aucEnd = {};
 const T0 = Date.now();
 function aucLeft(o) { if (!aucEnd[o.id]) aucEnd[o.id] = T0 + (600 + hashStr(o.id + 'a') % 3000) * 1000; return Math.max(0, Math.round((aucEnd[o.id] - Date.now()) / 1000)); }
-const hms = (t) => [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((n) => String(n).padStart(2, '0')).join(':');
 function mCardHTML(o, price, saved) {
   const X = orderInfo(o);
   const tag = (t) => '<span class="tag ' + (t === 'Фикс' ? 't-fix' : t === 'Аукцион' ? 't-auc' : 't-cnt') + '"' + (t === 'Аукцион' ? ' data-auc="' + o.id + '"' : '') + '>' + t + (t === 'Аукцион' ? ' (' + hms(aucLeft(o)) + ')' : '') + '</span>';
@@ -58,7 +57,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 document.querySelector('.mbk').addEventListener('click', () => { if (mainEl.classList.contains('is-detail')) hideDetail(true); else mNav(!document.body.classList.contains('mnav')); });
 $('mSub').addEventListener('click', () => toast('Подписка на этот поиск оформлена: новые грузы придут в уведомления'));
 const mTitle = document.querySelector('.mhead h2');
-const mHeadSync = () => { if (mainEl.classList.contains('create-main')) return; const det = mainEl.classList.contains('is-detail') && V.id; document.querySelector('.mbk').setAttribute('aria-label', det ? 'Назад' : 'Меню'); mTitle.textContent = det ? 'Просмотр заявки' : placement ? 'Размещение грузов' : 'Поиск грузов'; mTitle.parentNode.classList.toggle('det', !!det); };
+const mHeadSync = () => { if (mainEl.classList.contains('create-main')) return; const det = mainEl.classList.contains('is-detail') && V.id; document.querySelector('.mbk').setAttribute('aria-label', det ? 'Назад' : 'Меню'); mTitle.textContent = det ? (placement ? 'Заказ №' + V.id : 'Просмотр заявки') : placement ? 'Размещение грузов' : 'Поиск грузов'; mTitle.parentNode.classList.toggle('det', !!det); };
 new MutationObserver(mHeadSync).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
 setTimeout(mHeadSync, 0); // also when the page opens straight on an order (#МО…)
 const _render = render;

@@ -5,6 +5,7 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nf = (n) => Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+const hms = (t) => [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((n) => String(n).padStart(2, '0')).join(':');
 const money = (n) => nf(n) + ' ₽';
 const dayLabel = (d) => d > 30 ? String(d - 30).padStart(2, '0') + ' дек' : d + ' ноя';
 const plural = (n) => { const a = n % 10, b = n % 100; if (a === 1 && b !== 11) return 'груз'; if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return 'груза'; return 'грузов'; };

@@ -1,4 +1,4 @@
-/* Range date picker for «Дата погрузки». State lives in S.day as "from-to" (day indices, see dayLabel). */
+/* Shared calendar for search date ranges and individual route dates. */
 'use strict';
 
 // day index ↔ Date: index 1 = 1 ноя 2026, 31 = 1 дек (same scale as o.fromDay)
@@ -14,7 +14,10 @@ const rangeLabel = (r) => r[0] === r[1] ? dayLabel(r[0]) : dayLabel(r[0]) + ' �
 const dpFld = $('fDayFld'); const dpBtn = dpFld.querySelector('.fv-btn');
 const dp = $('dp'); document.body.appendChild(dp);
 const DP = { y: 2026, m: 10, a: null, b: null, hover: null };   // a/b — pending selection inside the popup
-let dpAnchor = dpFld;   // field the popup is attached to (the filter bar or the filter drawer)
+let dpAnchor = dpFld;
+let dpSingle = null;
+const dpTrigger = () => dpAnchor === dpFld ? dpBtn : dpAnchor;
+const dpDateLabel = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' });
 
 function dpRender() {
   const first = new Date(DP.y, DP.m, 1); const lead = (first.getDay() + 6) % 7;
@@ -29,7 +32,8 @@ function dpRender() {
     if (lo != null && i >= lo && i <= hi) cls.push('in');
     if (i === lo) cls.push('lo'); if (i === hi) cls.push('hi');
     if (wd === 0 || d === 1) cls.push('rs'); if (wd === 6 || d === n) cls.push('re');
-    cells += '<button type="button" class="' + cls.join(' ') + '" data-i="' + i + '" aria-pressed="' + (i === lo || i === hi) + '"><span>' + d + '</span></button>';
+    cells += '<button type="button" class="' + cls.join(' ') + '" data-i="' + i + '" aria-pressed="' + (i === lo || i === hi) + '"' +
+      (dpSingle ? ' aria-label="' + dpDateLabel.format(dpDate(i)) + '"' + (i < dpSingle.min ? ' disabled' : '') : '') + '><span>' + d + '</span></button>';
   }
   dp.querySelector('.dpt').textContent = DP_MONTHS[DP.m] + ' ' + DP.y;
   dp.querySelector('.dpg').innerHTML = DP_WD.map((w) => '<span class="dpw">' + w + '</span>').join('') + cells;
@@ -39,17 +43,36 @@ function dpPlace() {
   const r = dpAnchor.getBoundingClientRect(); const w = dp.offsetWidth; const h = dp.offsetHeight;
   dp.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
   const below = window.innerHeight - r.bottom;
-  dp.style.top = (below < h + 12 && r.top > h + 12 ? r.top - h - 4 : r.bottom + 4) + 'px';
+  const top = below < h + 12 && r.top > below ? r.top - h - 4 : r.bottom + 4;
+  dp.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + 'px';
 }
-function dpOpen(anchor) {
-  closeDD(); dpAnchor = anchor || dpFld;
-  const r = dayRange(S.day); DP.a = r ? r[0] : null; DP.b = r ? r[1] : null; DP.hover = null;
-  const d = dpDate(r ? r[0] : Math.min.apply(null, ALL.map((o) => o.fromDay))); DP.y = d.getFullYear(); DP.m = d.getMonth();
-  dpRender(); dpAnchor.classList.add('open'); dp.classList.add('open'); if (dpAnchor === dpFld) dpBtn.setAttribute('aria-expanded', 'true'); dpPlace();
+function dpOpen(anchor, single = null) {
+  dpClose();
+  closeDD();
+  dpAnchor = anchor || dpFld;
+  dpSingle = single;
+  const range = single ? [single.day, null] : dayRange(S.day);
+  DP.a = range?.[0] ?? null;
+  DP.b = range?.[1] ?? null;
+  DP.hover = null;
+  const d = DP.a !== null ? dpDate(DP.a) : single ? dpDate(Math.max(dpIdx(new Date()), single.min)) :
+    dpDate(Math.min(...ALL.map((order) => order.fromDay)));
+  DP.y = d.getFullYear();
+  DP.m = d.getMonth();
+  dp.setAttribute('aria-label', single ? 'Выбор даты маршрута' : 'Выбор дат погрузки');
+  dpRender();
+  dpAnchor.classList.add('open');
+  dp.classList.add('open');
+  dpTrigger().setAttribute('aria-expanded', 'true');
+  dpPlace();
+  if (single) (dp.querySelector('.dpd[aria-pressed="true"]:enabled') || dp.querySelector('.dpd:enabled') || dp.querySelector('.dpn')).focus();
 }
 function dpClose() {
   if (!dp.classList.contains('open')) return;
-  dpAnchor.classList.remove('open'); dp.classList.remove('open'); dpBtn.setAttribute('aria-expanded', 'false');
+  dpAnchor.classList.remove('open');
+  dp.classList.remove('open');
+  dpTrigger().setAttribute('aria-expanded', 'false');
+  dpSingle = null;
 }
 function dpSync() {
   const r = dayRange(S.day); const fv = dpFld.querySelector('.fv');
@@ -65,17 +88,32 @@ dp.addEventListener('click', (e) => {
   const nav = e.target.closest('[data-nav]');
   if (nav) { DP.m += +nav.dataset.nav; if (DP.m < 0) { DP.m = 11; DP.y--; } if (DP.m > 11) { DP.m = 0; DP.y++; } dpRender(); return; }
   const d = e.target.closest('.dpd');
-  if (d) { const i = +d.dataset.i; if (DP.a == null || DP.b != null) { DP.a = i; DP.b = null; } else { DP.b = i; if (DP.b < DP.a) [DP.a, DP.b] = [DP.b, DP.a]; } DP.hover = null; dpRender(); return; }
-  const act = e.target.closest('[data-dp]'); if (!act) return;
-  if (act.dataset.dp === 'reset') { DP.a = DP.b = null; dpClose(); set({ day: '' }); }
-  if (act.dataset.dp === 'apply' && DP.a != null) { const back = dpAnchor === dpFld ? dpBtn : dpAnchor; dpClose(); set({ day: DP.a + '-' + (DP.b ?? DP.a) }); back.focus(); }
+  if (d) {
+    const i = +d.dataset.i;
+    if (dpSingle || DP.a == null || DP.b != null) { DP.a = i; DP.b = null; }
+    else { DP.b = i; if (DP.b < DP.a) [DP.a, DP.b] = [DP.b, DP.a]; }
+    DP.hover = null;
+    dpRender();
+    if (dpSingle) dp.querySelector('.dpd[aria-pressed="true"]').focus();
+    return;
+  }
+  const act = e.target.closest('[data-dp]');
+  if (!act) return;
+  const reset = act.dataset.dp === 'reset';
+  if (!reset && DP.a === null) return;
+  const single = dpSingle;
+  const trigger = dpTrigger();
+  dpClose();
+  if (single) single.commit(reset ? null : DP.a);
+  else set({ day: reset ? '' : DP.a + '-' + (DP.b ?? DP.a) });
+  if (!reset || single) trigger.focus();
 });
 dp.addEventListener('mouseover', (e) => {
-  const d = e.target.closest('.dpd'); if (!d || DP.a == null || DP.b != null) return;
+  const d = e.target.closest('.dpd'); if (dpSingle || !d || DP.a == null || DP.b != null) return;
   const i = +d.dataset.i; if (i !== DP.hover) { DP.hover = i; dpRender(); }
 });
 dp.addEventListener('mouseleave', () => { if (DP.hover != null && DP.b == null) { DP.hover = null; dpRender(); } });
 document.addEventListener('click', (e) => { if (!dp.contains(e.target) && !dpAnchor.contains(e.target)) dpClose(); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dp.classList.contains('open')) { const back = dpAnchor === dpFld ? dpBtn : dpAnchor; dpClose(); back.focus(); e.stopPropagation(); } }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dp.classList.contains('open')) { const back = dpTrigger(); dpClose(); back.focus(); e.stopPropagation(); } }, true);
 window.addEventListener('resize', dpClose);
 window.addEventListener('scroll', () => { if (dp.classList.contains('open')) dpPlace(); }, true);

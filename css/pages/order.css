@@ -1299,3 +1299,101 @@ button.mini:hover .sqb .s {
     border-radius: 12px;
   }
 }
+
+/* Order detail for «Размещение грузов». */
+.placement-detail-head h1 {
+  margin: 0;
+  font: var(--text-h1);
+  overflow-wrap: anywhere;
+}
+
+.placement-detail-status {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--point-load) 14%, transparent);
+  color: var(--success);
+  font: var(--text-caption);
+  white-space: nowrap;
+}
+
+.placement-detail-menu > summary {
+  width: auto;
+  padding-inline: 12px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.placement-detail-menu > button {
+  z-index: 2;
+}
+
+.placement-detail-contract {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.placement-detail-contract > div:not(.minis) {
+  display: grid;
+  gap: 4px;
+}
+
+.placement-detail-contract small {
+  color: var(--t2);
+  font: var(--text-caption);
+}
+
+.placement-detail-contract .minis {
+  margin-inline-start: auto;
+}
+
+.placement-detail-contract .mini {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.placement-detail-body #d-route > .rhd:first-child {
+  margin-bottom: 16px;
+}
+
+.placement-detail-costs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.placement-detail-price .pnote {
+  margin-top: 24px;
+}
+
+.placement-detail-costs .cost:has(time) {
+  text-align: right;
+}
+
+.placement-detail-costs .placement-time,
+.placement-detail-costs .cost b {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.placement-detail-costs .placement-time {
+  color: var(--accent-text);
+}
+
+.placement-detail-body .scard.cmt > span {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 767px) {
+  .placement-detail-head {
+    display: flex !important;
+    flex-wrap: wrap;
+  }
+  .placement-detail-head > .dback { display: none; }
+  .placement-detail-head h1 { font-size: 17px; }
+  .placement-detail-head .phead-sp { display: none; }
+  .placement-detail-body #d-cond { grid-template-columns: minmax(0, 1fr); }
+}

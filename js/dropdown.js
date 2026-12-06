@@ -42,7 +42,7 @@ function bindDropdown(w) {
   });
   menu.addEventListener('click', (e) => {
     const it = e.target.closest('.mi'); if (!it) return; e.stopPropagation();
-    sel.value = it.dataset.v; sel.dispatchEvent(new Event('change')); closeDD(); btn.focus();
+    sel.value = it.dataset.v; sel.dispatchEvent(new Event('change', { bubbles: true })); closeDD(); btn.focus();
   });
   menu.addEventListener('keydown', (e) => {
     const items = Array.from(menu.querySelectorAll('.mi')); const i = items.indexOf(document.activeElement);
