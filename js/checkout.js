@@ -177,7 +177,7 @@ ckMenu.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' || e.key === 'Tab') { const k = C.open; closeSel(); const b = ckEl.querySelector('.ck-sel[data-k="' + k + '"]'); if (b) b.focus(); }
 });
 document.addEventListener('click', (e) => { if (C.open && !ckMenu.contains(e.target)) closeSel(); });
-window.addEventListener('scroll', () => { if (!C.open) return; const b = ckEl.querySelector('.ck-sel[data-k="' + C.open + '"]'); if (b) placeSel(b); }, { passive: true });
+window.addEventListener('scroll', () => { if (!C.open) return; const b = ckEl.querySelector('.ck-sel[data-k="' + C.open + '"]'); if (b) placeSel(b); }, { passive: true, capture: true });
 window.addEventListener('resize', closeSel);
 
 // ---------- events ----------
@@ -242,7 +242,7 @@ ckEl.addEventListener('mouseover', (e) => { const b = e.target.closest('.info');
 ckEl.addEventListener('mouseout', (e) => { const b = e.target.closest('.info'); if (b && !b.contains(e.relatedTarget)) hideInfo(); });
 ckEl.addEventListener('focusin', (e) => { const b = e.target.closest('.info'); if (b && b.matches(':focus-visible')) showInfo(b); });
 ckEl.addEventListener('focusout', (e) => { if (e.target.closest('.info')) hideInfo(); });
-window.addEventListener('scroll', hideInfo, { passive: true });
+window.addEventListener('scroll', hideInfo, { passive: true, capture: true });
 // small stat chips (views, ratings): tooltip with their meaning
 ckEl.addEventListener('mouseover', (e) => {
   const t = e.target.closest('[data-tip]'); if (!t || t.contains(e.relatedTarget)) return;
@@ -259,7 +259,7 @@ window.addEventListener('scroll', () => {
   const ids = ['ck-pay', 'ck-fleet', 'ck-extra']; let cur = ids[0];
   ids.forEach((id) => { const s = $(id); if (s && s.getBoundingClientRect().top < 140) cur = id; });
   ckEl.querySelectorAll('.dtabs .tab').forEach((t) => t.classList.toggle('on', t.dataset.k === cur));
-}, { passive: true });
+}, { passive: true, capture: true });
 
 // ---------- shell: theme, side menu, phone header ----------
 let navOpen = store.get('nav-open', window.matchMedia('(min-width:1024px)').matches);

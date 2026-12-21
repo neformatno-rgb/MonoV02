@@ -9,7 +9,7 @@ function initPageHead(getHead, isActive) {
   const sync = () => {
     const head = window.innerWidth >= 768 && isActive() && getHead();
     // swap only once the head has reached the very top, so nothing jumps
-    const innerScroll = main.matches('.is-detail, .create-main') && window.innerWidth >= 768;
+    const innerScroll = main.matches('.is-detail, .create-main, .ck-main') && window.innerWidth >= 768;
     const on = !!head && (innerScroll
       ? main.scrollTop > 0
       : window.scrollY > 0 && head.getBoundingClientRect().top <= 0.5);

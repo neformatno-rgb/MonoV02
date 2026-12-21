@@ -177,8 +177,10 @@
     box('Прочие условия', row('Дополнительно', '<div class="create-extras">' + extras.map((item) => '<label><input class="sr" type="checkbox" name="extras" value="' + esc(item) + '">' +
       '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M8 3v10"/><path d="m3 8 3 3 7-7"/></svg>' +
       '<span>' + esc(item) + '</span></label>').join('') + '</div>') + select('equipment', 'Доп. оборудование', ['Крепёжные ремни', 'Гидроборт', 'Сдвижные стойки'], false) + row('Доп. информация к условиям перевозки', '<textarea class="inp" id="notes" name="notes" maxlength="1024" rows="4"></textarea><small>Не более 1024 символов</small>', 'notes')) + '</div>' +
-    '<div data-step hidden>' + box('2. Маршрут', '<div data-route></div>' +
-      action('add-point', 'Добавить точку маршрута')) + '</div>' +
+    '<section data-step hidden aria-labelledby="create-route-title">' +
+      '<div class="dcard dsec"><h2 id="create-route-title">2. Маршрут</h2><div data-route></div></div>' +
+      '<div class="dcard dsec create-route-footer">' +
+      action('add-point', 'Добавить точку маршрута') + '</div></section>' +
     '<div data-step hidden class="create-placement-step">' +
     box('3. Условия размещения', '<fieldset class="create-placement-types"><legend>Тип размещения</legend>' +
       row('Выберите тип', '<div class="create-body-options create-placement-options">' +
@@ -360,12 +362,11 @@
 
   const pointNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
   const pointIcons = {
-    'move-point': 'M12 5v14m-5-5 5 5 5-5',
-    'edit-point': 'm14 6 4 4M5 19l4-1L19 8l-4-4L5 14z',
-    'remove-point': 'M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5',
+    'move-point': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5"/></svg>',
+    'edit-point': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.88379 1.05859C11.2758 -0.347258 13.5486 -0.35342 14.9492 1.04395C16.3443 2.43616 16.3449 4.69429 14.9492 6.08594L5.00098 16.0049L0 16.0039V11.043L9.88379 1.05859ZM2.00195 11.8623V14.0059H4.17285L10.7705 7.42676L8.56836 5.22949L2.00195 11.8623ZM13.5342 2.45605C12.9188 1.84233 11.9202 1.84549 11.3086 2.46289L9.97559 3.80859L12.1865 6.01465L13.5342 4.67188C14.1473 4.06037 14.1471 3.06774 13.5342 2.45605Z" fill="#607889"/></svg>',
+    'remove-point': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 0C10.8807 0 12 1.11929 12 2.5V3H15C15.5523 3 16 3.44772 16 4C16 4.55228 15.5523 5 15 5H14V13.5C14 14.8807 12.8807 16 11.5 16H4.5C3.11929 16 2 14.8807 2 13.5V5H1C0.447715 5 0 4.55228 0 4C0 3.44772 0.447715 3 1 3H4V2.5C4 1.11929 5.11929 0 6.5 0H9.5ZM4 13.5C4 13.7761 4.22386 14 4.5 14H11.5C11.7761 14 12 13.7761 12 13.5V5H4V13.5ZM6 7C6.55228 7 7 7.44772 7 8V11C7 11.5523 6.55228 12 6 12C5.44772 12 5 11.5523 5 11V8C5 7.44772 5.44772 7 6 7ZM10 7C10.5523 7 11 7.44772 11 8V11C11 11.5523 10.5523 12 10 12C9.44772 12 9 11.5523 9 11V8C9 7.44772 9.44772 7 10 7ZM6.5 2C6.22386 2 6 2.22386 6 2.5V3H10V2.5C10 2.22386 9.77614 2 9.5 2H6.5Z" fill="#607889"/></svg>',
   };
-  const pointAction = (key, label) => action(key, '<span class="sr">' + label + '</span>',
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + pointIcons[key] + '"/></svg>');
+  const pointAction = (key, label) => action(key, '<span class="sr">' + label + '</span>', pointIcons[key]);
 
   function pointView(point, show) {
     const view = point.querySelector('[data-point-view]');

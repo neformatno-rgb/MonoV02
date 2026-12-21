@@ -95,20 +95,20 @@
 
 @media (min-width:768px) {
   html:has(.main:not(.is-detail) #fcard),
-  html:has(.main:is(.is-detail, .create-main)) {
+  html:has(.main:is(.is-detail, .create-main, .ck-main)) {
     overflow: hidden;
   }
 
   body:has(.main:not(.is-detail) #fcard),
   .app:has(.main:not(.is-detail) #fcard),
-  body:has(.main:is(.is-detail, .create-main)),
-  .app:has(.main:is(.is-detail, .create-main)) {
+  body:has(.main:is(.is-detail, .create-main, .ck-main)),
+  .app:has(.main:is(.is-detail, .create-main, .ck-main)) {
     height: 100dvh;
     overflow: hidden;
   }
 
   .row:has(.main:not(.is-detail) #fcard),
-  .row:has(.main:is(.is-detail, .create-main)) {
+  .row:has(.main:is(.is-detail, .create-main, .ck-main)) {
     min-height: 0;
   }
 
@@ -162,13 +162,13 @@
     padding: 20px 12px 40px 24px;
   }
 
-  .main:is(.is-detail, .create-main) {
+  .main:is(.is-detail, .create-main, .ck-main) {
     position: relative;
     isolation: isolate;
     background: transparent;
   }
 
-  .main:is(.is-detail, .create-main)::before {
+  .main:is(.is-detail, .create-main, .ck-main)::before {
     content: "";
     position: fixed;
     inset: 12px 12px 12px 66px;
@@ -227,7 +227,7 @@
     background: transparent;
   }
 
-  body .main:is(.is-detail, .create-main) {
+  body .main:is(.is-detail, .create-main, .ck-main) {
     height: calc(100dvh - 24px);
     margin: 12px 0;
     padding-right: 24px;
@@ -250,7 +250,7 @@
     left: 220px;
   }
 
-  body.menu-open .main:is(.is-detail, .create-main)::before {
+  body.menu-open .main:is(.is-detail, .create-main, .ck-main)::before {
     inset: 12px 12px 12px 220px;
   }
 

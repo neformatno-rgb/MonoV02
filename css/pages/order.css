@@ -29,7 +29,7 @@
 }
 
 @media (min-width:768px) {
-  :is(#detail .dhead, .create-main .create-title).phead {
+  :is(#detail .dhead, .create-main .create-title, .ck-main .ck-head).phead {
     min-height: 40px;
     padding-top: 0;
     padding-bottom: 0;
@@ -41,7 +41,7 @@
     clip-path: none;
   }
 
-  body.menu-open :is(#detail .dhead, .create-main .create-title).phead {
+  body.menu-open :is(#detail .dhead, .create-main .create-title, .ck-main .ck-head).phead {
     top: 0;
     margin-top: 0;
   }

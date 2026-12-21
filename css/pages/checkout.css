@@ -20,8 +20,12 @@
 
 .ck-r {
   position: sticky;
-  top: 88px;
+  top: 52px;
   min-width: 0;
+}
+
+body.menu-open .ck-r {
+  top: 56px;
 }
 
 /* section bits */
