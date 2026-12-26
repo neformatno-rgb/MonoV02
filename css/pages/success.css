@@ -35,6 +35,9 @@
 }
 
 .ok-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   height: 40px;
   padding: 0 16px;
   border: 0;

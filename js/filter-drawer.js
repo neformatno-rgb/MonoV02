@@ -17,7 +17,9 @@
     body: { label: 'Тип кузова', ph: 'Любой', items: BODY_KINDS },
   };
   const opts = (id) => Array.from($(id).options).filter((o) => o.value).map((o) => [o.value, o.text]);
-  const SINGLE = placement ? { status: { items: opts('fStatus') } } : {};
+  const SINGLE = trips ? Object.fromEntries(Object.entries(tripFilters).map(([key, label]) => [key, { label, id: 'trip-' + key }])) :
+    placement ? { status: { label: 'Статус', id: 'fStatus' } } : {};
+  const tripFields = (renderField) => Object.entries(tripFilters).map(([key, label]) => renderField(key, label)).join('');
 
   const root = document.createElement('div');
   root.className = 'fd-root'; root.hidden = true;
@@ -36,7 +38,7 @@
 
   const sel = (k) => (S[k] ? S[k].split(',') : []);
   const anyType = () => types.some((t) => S.types[t]);
-  const active = () => !!(S.from || S.to || S.body || S.day || S.status || S.cap || S.vol || S.wt || anyType());
+  const active = () => !!(S.from || S.to || S.body || S.day || S.status || S.driver || S.truck || S.manager || S.cap || S.vol || S.wt || anyType());
 
   // a select-looking field: value (or placeholder), «×» when filled, chevron otherwise
   const field = (k, text, filled, icon) =>
@@ -57,7 +59,7 @@
       while (n > 0 && t.scrollWidth > t.clientWidth + 0.5) { n--; drawN(n); }
     });
   }
-  const singleField = (k) => { const it = SINGLE[k].items.find((x) => x[0] === S[k]); return field(k, it ? it[1] : 'Статус', !!it); };
+  const singleField = (k) => { const it = opts(SINGLE[k].id).find((x) => x[0] === S[k]); return field(k, it ? it[1] : SINGLE[k].label, !!it); };
   const wrap = (label, inner, id) => '<div class="fd-field"><span class="fd-label"' + (id ? ' id="' + id + '"' : '') + '>' + label + '</span>' + inner + '</div>';
 
   // «Грузоподъемность», «Объем», «Вес груза»: free range «от … до …» (stored as "a-b", see rangeText)
@@ -95,7 +97,7 @@
       wrap('Куда', multiField('to')) +
       wrap('Дата погрузки', field('day', r ? rangeLabel(r) : 'Любая дата', !!r, IC.cal)) +
       wrap('Тип кузова', multiField('body')) +
-      wrap('Тип заказа', '<div class="fd-chips" role="group" aria-labelledby="fdType">' + types.map((t) => '<button type="button" class="chip" data-f="type" data-v="' + esc(t) + '" aria-pressed="' + !!S.types[t] + '">' + esc(t === 'Встречное' ? 'Встречное предложение' : t) + '</button>').join('') + '</div>', 'fdType') +
+      (trips ? tripFields((key, label) => wrap(label, singleField(key))) : wrap('Тип заказа', '<div class="fd-chips" role="group" aria-labelledby="fdType">' + types.map((t) => '<button type="button" class="chip" data-f="type" data-v="' + esc(t) + '" aria-pressed="' + !!S.types[t] + '">' + esc(t === 'Встречное' ? 'Встречное предложение' : t) + '</button>').join('') + '</div>', 'fdType')) +
       (placement ? wrap('Статус', singleField('status')) :
         wrap('Грузоподъемность, т', rangePair('cap')) +
         wrap('Объем, м³', rangePair('vol')) +
@@ -120,7 +122,7 @@
         '<button type="button" class="fdm-swap" data-f="swap" aria-label="Поменять «Откуда» и «Куда» местами">' + IC.swap + '</button></div>' +
       '<div class="fdm-dates">' + date(0, 'Дата с') + date(1, 'Дата по') + '</div>' +
       multiField('body').replace('inp fd-sel', 'inp fd-sel fdm-fld').replace('>' + MULTI.body.ph + '<', '>Тип кузова<') +
-      '<div class="fdm-types" role="group" aria-label="Тип заказа">' + types.map((t) => '<button type="button" class="fdm-chip" data-f="type" data-v="' + esc(t) + '" aria-pressed="' + !!S.types[t] + '">' + esc(t) + '</button>').join('') + '</div>' +
+      (trips ? tripFields((key) => singleField(key).replace('inp fd-sel', 'inp fd-sel fdm-fld')) : '<div class="fdm-types" role="group" aria-label="Тип заказа">' + types.map((t) => '<button type="button" class="fdm-chip" data-f="type" data-v="' + esc(t) + '" aria-pressed="' + !!S.types[t] + '">' + esc(t) + '</button>').join('') + '</div>') +
       (placement ? singleField('status').replace('inp fd-sel', 'inp fd-sel fdm-fld') : ['cap', 'vol', 'wt'].map((k) => '<div class="fdm-range"><span class="fdm-rl">' + RANGE[k].label + ', ' + RANGE[k].unit + '</span>' + rangePair(k) + '</div>').join(''));
     root.querySelector('.fd-go').textContent = n ? 'Найти груз · ' + n : 'Ничего не найдено';
     root.querySelector('.fd-reset').disabled = !active();
@@ -142,7 +144,7 @@
       menu.innerHTML = MULTI[k].items.map((x) => '<button type="button" class="msi" role="menuitemcheckbox" data-v="' + esc(x) + '" aria-checked="' + (v.indexOf(x) > -1) + '">' + esc(x) + '</button>').join('');
     } else {
       menu.className = 'menu fd-menu open'; menu.setAttribute('role', 'listbox');
-      menu.innerHTML = [['', 'Любой']].concat(SINGLE[k].items).map((x) => '<button type="button" class="mi" role="option" data-v="' + esc(x[0]) + '" aria-selected="' + (S[k] === x[0]) + '">' + esc(x[1]) + '</button>').join('');
+      menu.innerHTML = [['', 'Любой']].concat(opts(SINGLE[k].id)).map((x) => '<button type="button" class="mi" role="option" data-v="' + esc(x[0]) + '" aria-selected="' + (S[k] === x[0]) + '">' + esc(x[1]) + '</button>').join('');
     }
     placeList();
   }
@@ -209,7 +211,7 @@
     const k = b.dataset.k;
     switch (b.dataset.f) {
       case 'close': close(); break;
-      case 'reset': closeMenu(); dpClose(); set({ from: '', to: '', body: '', day: '', cap: '', vol: '', wt: '', status: '', types: {} }); break; // the search query stays
+      case 'reset': closeMenu(); dpClose(); set({ ...emptyTripFilters, from: '', to: '', body: '', day: '', cap: '', vol: '', wt: '', status: '', types: {} }); break; // the search query stays
       case 'swap': closeMenu(); set({ from: S.to, to: S.from }); break;
       case 'type': closeMenu(); set({ types: Object.assign({}, S.types, { [b.dataset.v]: !S.types[b.dataset.v] }) }); break;
       case 'clear': e.stopPropagation(); closeMenu(); dpClose(); set({ [k]: '' }); break;

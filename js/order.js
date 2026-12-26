@@ -42,15 +42,15 @@ function propHTML(icon, label, value) { return '<div class="prop">' + DI[icon] +
 function detailHTML(o) {
   const X = orderInfo(o);
   const k = vatK();
-  const price = o.price * k;
+  const price = listedPrice(o) * k;
   const saved = !!S.saved[o.id], taken = !!S.taken[o.id], offered = S.offers[o.id];
   const gross = Math.round(o.kg * 1.05 / 10) * 10;
   const cargoLine = esc(o.cargo) + ' — ' + o.pl + ' плт, Бр./Нетто (кг): ' + nf(gross) + '/' + nf(o.kg) + ', Стоимость: ' + money(X.cargoValue);
   let h = '';
   // head
-  h += '<div class="dhead phead"><button type="button" class="dback" data-d="back">' + DI.back + 'К грузам</button><span class="phead-sp"></span>' +
-    '<button type="button" class="sq" data-d="share" data-tip="Поделиться заявкой" aria-label="Поделиться заявкой">' + DI.share + '</button>' +
-    '<button type="button" class="sq" data-d="save" aria-pressed="' + saved + '" data-tip="' + (saved ? 'Убрать из избранного' : 'В избранное') + '" aria-label="' + (saved ? 'Убрать из избранного' : 'В избранное') + '">' + BOOK24 + '</button></div>';
+  h += '<div class="dhead phead"><button type="button" class="dback" data-d="back">' + DI.back + (trips ? 'К моим перевозкам' : 'К грузам') + '</button><span class="phead-sp"></span>' +
+    (trips ? '' : '<button type="button" class="sq" data-d="share" data-tip="Поделиться заявкой" aria-label="Поделиться заявкой">' + DI.share + '</button>' +
+    '<button type="button" class="sq" data-d="save" aria-pressed="' + saved + '" data-tip="' + (saved ? 'Убрать из избранного' : 'В избранное') + '" aria-label="' + (saved ? 'Убрать из избранного' : 'В избранное') + '">' + BOOK24 + '</button>') + '</div>';
   h += '<div class="dl">';
   // summary
   const mpt = (k, city, day, key) => '<div class="mpt ' + k + '"><i></i><span><span class="c">' + esc(city) + '</span><span class="w">' + winHTML(day, key) + '</span></span></div>';
@@ -93,7 +93,7 @@ function detailHTML(o) {
   h += orderDocsHTML(DOCS);
   h += '</div>';
   // right panel: tariff / counter-offer (edit → sent with timer)
-  const canCounter = o.tags.includes('Встречное');
+  const canCounter = !trips && o.tags.includes('Встречное');
   const counter = canCounter && V.seg === 'counter';
   const pending = canCounter && offered && !taken;
   const editing = counter && (!pending || V.edit);
@@ -104,7 +104,7 @@ function detailHTML(o) {
   let body, ctaHTML;
   if (!counter) {
     body = '<div class="cost"><small>Стоимость перевозки</small><b>' + money(price) + '</b></div>';
-    ctaHTML = taken ? '<button type="button" class="big2 done" disabled>Забронировано</button>' : '<button type="button" class="big2" data-d="take">Забрать груз</button>';
+    ctaHTML = trips ? '<div class="cost"><small>Статус заявки</small><span>' + tripStatus(S.taken[o.id]) + '</span></div>' : taken ? '<button type="button" class="big2 done" disabled>Забронировано</button>' : '<button type="button" class="big2" data-d="take">Забрать груз</button>';
   } else if (editing) {
     body = '<div class="obox"><label class="ofield2" for="dOffer"><span class="sr">Ваша цена, ₽</span><input id="dOffer" inputmode="numeric" autocomplete="off" value="' + nf(V.offer || offered || Math.round(price * 1.1 / 1000) * 1000) + '"><span>₽</span></label>' +
       '<button type="button" class="osend" data-d="send" aria-label="Отправить встречное предложение">' + CHEVR24 + '</button></div>';
@@ -118,7 +118,7 @@ function detailHTML(o) {
     '<div class="dcard panel' + (pending ? ' under' : '') + '">' + (canCounter ? '<div class="seg" role="tablist" aria-label="Цена">' +
     '<button type="button" role="tab" data-d="seg" data-seg="tariff" aria-selected="' + !counter + '">Тариф заказчика</button>' +
     '<button type="button" role="tab" data-d="seg" data-seg="counter" aria-selected="' + counter + '">Встречное</button></div>' : '') +
-    body + payHTML + ctaHTML +
+    body + (trips ? '' : payHTML) + ctaHTML +
     '<div class="pnote">Цены указаны <button type="button" data-d="vat" aria-label="Переключить НДС">' + (S.vat ? 'с учетом НДС 22%' : 'без НДС') + CHEV16 + '</button></div>' +
     '</div></aside>';
   return h;
@@ -170,7 +170,17 @@ function renderDetail() {
 function showDetail(id, push) {
   const o = ALL.find((x) => x.id === id);
   if (!o) return hideDetail(false);
-  if (placement && !placementOrders.has(id)) return hideDetail(false);
+  if ((placement && !placementOrders.has(id)) || (trips && !S.taken[id])) return hideDetail(false);
+  if (trips) {
+    if (V.id === id && tripDrawer.open) return;
+    const tab = tripTab(S.taken[id]);
+    if (!push && S.tab !== tab) { S.tab = tab; render(); }
+    V.id = id;
+    V.tripOpenedFromList = push;
+    if (push) history.pushState({ trip: id }, '', '#' + encodeURIComponent(id));
+    openTripDrawer(o);
+    return;
+  }
   if (o.pickup && !placement) return location[push ? 'assign' : 'replace']('?view=created&id=' + encodeURIComponent(id));
   if (V.id === null) V.listY = window.innerWidth >= 768 ? mainEl.scrollTop : window.scrollY;
   if (V.id !== id) Object.assign(V, { edit: false, seg: 'tariff', pay: true, map: false, only: false, closed: {}, docs: {}, section: 'manager', odocs: { 0: true, 1: true, 2: true }, offer: '' });
@@ -184,6 +194,16 @@ function showDetail(id, push) {
 }
 function hideDetail(push) {
   if (V.id === null) return;
+  if (trips) {
+    if (push && V.tripOpenedFromList && history.state?.trip === V.id) { history.back(); return; }
+    if (push) history.replaceState({}, '', location.pathname + location.search);
+    const id = V.id;
+    V.id = null;
+    closeTripDrawer();
+    if (!tripDrawer.contains(document.activeElement) && document.activeElement !== document.body) return;
+    $('list').querySelector('.order[data-id="' + CSS.escape(id) + '"]')?.focus({ preventScroll: true });
+    return;
+  }
   const id = V.id; V.id = null;
   if (push) { try { history.pushState({}, '', location.pathname + location.search); } catch (e) {} }
   mainEl.classList.remove('is-detail');

@@ -2,7 +2,6 @@
 'use strict';
 
 const okEl = $('ok');
-const okId = new URLSearchParams(location.search).get('id');
 const theme = { get: () => store.get('theme', 'light') };
 const toList = () => { location.href = 'index.html'; };
 
@@ -11,14 +10,13 @@ okEl.innerHTML =
   '<section class="ok-card" aria-labelledby="okTitle">' +
     '<div class="ok-txt"><h1 id="okTitle">Заявка успешно сформирована</h1>' +
     '<p>Найти заявку можно в разделе «Мои перевозки». Дождитесь, пока экспедитор подтвердит перевозку.</p>' +
-    '<button type="button" class="ok-btn" data-o="trips">Мои перевозки</button></div>' +
+    '<a class="ok-btn" href="index.html?view=trips">Мои перевозки</a></div>' +
     '<div class="ok-ill" aria-hidden="true"><img src="assets/img/order-success.png" alt=""></div>' +
   '</section>';
 
 okEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-o]'); if (!b) return;
   if (b.dataset.o === 'back') toList();
-  else if (b.dataset.o === 'trips') toast('Раздел «Мои перевозки» появится в следующей итерации');
 });
 
 // ---------- shell: theme, side menu, phone header ----------
@@ -35,9 +33,6 @@ $('themeBtn').addEventListener('click', flip); $('themeBtnM').addEventListener('
 $('navBtn').addEventListener('click', () => { navOpen = !navOpen; store.set('nav-open', navOpen); chrome(); });
 document.querySelector('.mbk').addEventListener('click', toList);
 { const s = $('mSub'); if (s) s.hidden = true; }
-let tt;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
-
 chrome();
 document.title = 'Заявка сформирована — Монополия';
 initPageHead(() => okEl.querySelector('.phead'), () => true)();

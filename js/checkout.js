@@ -210,7 +210,20 @@ ckEl.addEventListener('click', (e) => {
       }
       if (C.fuel && num(C.fuelSum) > fuelMax()) { toast('Сумма «Топлива после погрузки» — не больше 90% стоимости'); ckEl.querySelector('[data-c="fuelSum"]').focus(); break; }
       if (C.bonus && num(C.bonusSum) > BONUS_BALANCE) { toast('Столько бонусов нет на счету'); ckEl.querySelector('[data-c="bonusSum"]').focus(); break; }
-      const tk = store.get('taken', {}); tk[o.id] = true; store.set('taken', tk);
+      const taken = store.get('taken', {});
+      if (!taken[o.id]) {
+        taken[o.id] = {
+          price: t.cost / (C.vat ? 1.22 : 1),
+          driver: FLEET.driver.items[C.driver].split(' | ')[0],
+          truck: FLEET.truck.items[C.truck],
+        };
+        store.set('taken', taken);
+      }
+      if (!store.get('taken', {})[o.id]) {
+        toast('Не удалось сохранить заявку. Попробуйте ещё раз.');
+        break;
+      }
+      C.done = true;
       location.href = 'success.html?id=' + encodeURIComponent(o.id);
       break;
     }

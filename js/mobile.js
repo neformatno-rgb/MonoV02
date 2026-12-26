@@ -14,13 +14,13 @@ function mCardHTML(o, price, saved) {
   return '<div class="mc">' +
     '<div class="mch"><span class="mrate" aria-label="Рейтинг ' + o.rating + '">' + I.star + o.rating + '</span>' +
       '<span class="mco"><small>' + esc(o.pickup ? 'Размещённая заявка' : X.company) + '</small><b>' + o.id + '</b></span>' +
-      '<button type="button" class="msq" data-act="share" data-id="' + o.id + '" aria-label="Поделиться заявкой">' + DI.share + '</button>' +
-      '<button type="button" class="msq" data-act="save" data-id="' + o.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Убрать из избранного' : 'В избранное') + '">' + BOOK24 + '</button></div>' +
+      (trips ? '' : '<button type="button" class="msq" data-act="share" data-id="' + o.id + '" aria-label="Поделиться заявкой">' + DI.share + '</button>' +
+      '<button type="button" class="msq" data-act="save" data-id="' + o.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Убрать из избранного' : 'В избранное') + '">' + BOOK24 + '</button>') + '</div>' +
     '<div class="mspec"><span>' + esc(bodyShort(o.body)) + ' | ' + loadType(o.body) + '</span><b>' + o.t + ' т | ' + o.pl + ' пл.</b></div>' +
     '<div class="mroute">' + pt('ld', o.from, o.fromDay, o.id + 'f') +
       (o.stops ? '<div class="mstops"><i></i><span>+' + o.stops + ' ' + stopsWord(o.stops) + ' в рейсе</span></div>' : '') +
       pt('ul', o.to, o.toDay, o.id + 't') + '</div>' +
-    '<div class="mft"><span class="tags">' + o.tags.map(tag).join('') + '</span><span class="badges">' +
+    '<div class="mft"><span class="tags">' + (trips ? '<span class="tag t-cnt">' + tripStatus(S.taken[o.id]) + '</span>' : o.tags.map(tag).join('')) + '</span><span class="badges">' +
       (o.urgent && o.fuel ? I.urgentFuel : o.urgent ? I.urgent : o.fuel ? I.fuel : '') +
       '<span class="bonus" title="Бонусные баллы">' + BONUS_COIN + '+' + o.bonus + '</span></span></div>' +
     '<div class="mbot"><span>' + nf(o.dist) + ' км · ' + Math.round(price / o.dist) + ' ₽/км</span><b>' + money(price) + '</b></div>' +
@@ -57,7 +57,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 document.querySelector('.mbk').addEventListener('click', () => { if (mainEl.classList.contains('is-detail')) hideDetail(true); else mNav(!document.body.classList.contains('mnav')); });
 $('mSub').addEventListener('click', () => toast('Подписка на этот поиск оформлена: новые грузы придут в уведомления'));
 const mTitle = document.querySelector('.mhead h2');
-const mHeadSync = () => { if (mainEl.classList.contains('create-main')) return; const det = mainEl.classList.contains('is-detail') && V.id; document.querySelector('.mbk').setAttribute('aria-label', det ? 'Назад' : 'Меню'); mTitle.textContent = det ? (placement ? 'Заказ №' + V.id : 'Просмотр заявки') : placement ? 'Размещение грузов' : 'Поиск грузов'; mTitle.parentNode.classList.toggle('det', !!det); };
+const mHeadSync = () => { if (mainEl.classList.contains('create-main')) return; const det = mainEl.classList.contains('is-detail') && V.id; document.querySelector('.mbk').setAttribute('aria-label', det ? 'Назад' : 'Меню'); mTitle.textContent = det ? (placement ? 'Заказ №' + V.id : 'Просмотр заявки') : trips ? 'Мои перевозки' : placement ? 'Размещение грузов' : 'Поиск грузов'; mTitle.parentNode.classList.toggle('det', !!det); };
 new MutationObserver(mHeadSync).observe(mainEl, { attributes: true, attributeFilter: ['class'] });
 setTimeout(mHeadSync, 0); // also when the page opens straight on an order (#МО…)
 const _render = render;
