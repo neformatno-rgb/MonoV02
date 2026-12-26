@@ -5,10 +5,11 @@ const tripDrawer = trips ? document.createElement('dialog') : null;
 const tripDetails = { order: null, info: null, points: {}, expanded: new Set(), segment: 'next' };
 const tripChecksKey = (id) => 'trip-checks-' + id;
 const tripChats = new Map();
+let tripChatHeaderObserver;
 const tripChatIcons = {
   search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>',
-  attach: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 13 6.5-6.5a2.1 2.1 0 0 1 3 3L9 18a4 4 0 0 1-5.7-5.7l9-9a5 5 0 0 1 7.1 7.1l-9 9"/></svg>',
-  send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10 16-6-6 16-3-7-7-3Zm7 3 4-4"/></svg>',
+  attach: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.0975 20.3032C11.7046 20.6914 11.7036 21.3218 12.0953 21.7112C12.4869 22.1006 13.1228 22.1017 13.5156 21.7135L12.8066 21.0083L12.0975 20.3032ZM6.19966 14.2505C5.80682 14.6387 5.80582 15.2691 6.19743 15.6585C6.58903 16.048 7.22496 16.049 7.6178 15.6608L6.90873 14.9556L6.19966 14.2505ZM11.138 4.83599L10.4289 4.13085L2.54223 11.9243L3.2513 12.6294L3.96037 13.3346L11.8471 5.54113L11.138 4.83599ZM9.24372 18.5886L9.95279 19.2938L17.1547 12.1771L16.4456 11.472L15.7365 10.7668L8.53465 17.8835L9.24372 18.5886ZM13.4494 8.49235L12.7403 7.78721L6.19966 14.2505L6.90873 14.9556L7.6178 15.6608L14.1584 9.19749L13.4494 8.49235ZM12.8066 21.0083L13.5156 21.7135L15.5535 19.6996L14.8445 18.9945L14.1354 18.2894L12.0975 20.3032L12.8066 21.0083ZM14.8445 18.9945L15.5535 19.6996L20.8369 14.4788L20.1278 13.7736L19.4188 13.0685L14.1354 18.2894L14.8445 18.9945ZM16.4503 8.49711L17.1616 7.79422C15.9426 6.58199 13.9631 6.57885 12.7403 7.78721L13.4494 8.49235L14.1584 9.19749C14.5956 8.76552 15.3032 8.76664 15.739 9.2L16.4503 8.49711ZM16.4456 11.472L17.1547 12.1771C18.3775 10.9687 18.3806 9.00646 17.1616 7.79422L16.4503 8.49711L15.739 9.2C16.1748 9.63336 16.1737 10.3348 15.7365 10.7668L16.4456 11.472ZM3.24186 18.5791L2.53056 19.282C4.57693 21.317 7.89997 21.3223 9.95279 19.2938L9.24372 18.5886L8.53465 17.8835C7.26752 19.1356 5.21632 19.1324 3.95316 17.8762L3.24186 18.5791ZM3.2513 12.6294L2.54223 11.9243C0.48942 13.9528 0.484192 17.247 2.53056 19.282L3.24186 18.5791L3.95316 17.8762C2.69001 16.6201 2.69324 14.5867 3.96037 13.3346L3.2513 12.6294ZM20.1408 4.85027L20.8521 4.14738C17.9784 1.28956 13.3117 1.28216 10.4289 4.13085L11.138 4.83599L11.8471 5.54113C13.9442 3.46882 17.339 3.47421 19.4295 5.55316L20.1408 4.85027ZM20.1408 4.85027L19.4295 5.55316C21.5203 7.63235 21.5156 10.9964 19.4188 13.0685L20.1278 13.7736L20.8369 14.4788C23.72 11.6298 23.7256 7.00497 20.8521 4.14738L20.1408 4.85027Z" fill="currentColor"/></svg>',
+  send: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.0576 2.0332C21.0704 2.03429 21.083 2.03651 21.0957 2.03809C21.1209 2.04121 21.146 2.04477 21.1709 2.0498C21.184 2.05246 21.197 2.05542 21.21 2.05859C21.2333 2.06428 21.2564 2.07074 21.2793 2.07812C21.2895 2.08141 21.2995 2.08525 21.3096 2.08887C21.3362 2.0984 21.3628 2.10826 21.3887 2.12012C21.3942 2.12266 21.3998 2.12528 21.4053 2.12793C21.4286 2.13912 21.4511 2.15194 21.4736 2.16504C21.4868 2.17265 21.4999 2.18025 21.5127 2.18848C21.5284 2.19857 21.5434 2.20965 21.5586 2.2207C21.5718 2.23025 21.5849 2.23978 21.5977 2.25C21.6257 2.27254 21.6537 2.29627 21.6797 2.32227C21.7329 2.37552 21.7777 2.43408 21.8164 2.49512C21.8223 2.50438 21.8275 2.514 21.833 2.52344C21.8449 2.54365 21.8559 2.56414 21.8662 2.58496C21.8731 2.59882 21.8795 2.61281 21.8857 2.62695C21.8951 2.6482 21.9033 2.66968 21.9111 2.69141C21.9143 2.70024 21.918 2.70886 21.9209 2.71777C21.9549 2.82146 21.9715 2.92908 21.9707 3.03711C21.9706 3.04623 21.9701 3.05532 21.9697 3.06445C21.9687 3.09516 21.9668 3.12573 21.9629 3.15625C21.9627 3.15785 21.9631 3.15953 21.9629 3.16113L21.7129 5.04102C20.8992 11.1436 18.9695 17.0444 16.0215 22.4492C15.8707 22.7257 15.5988 22.9149 15.2871 22.96C14.9752 23.0049 14.6594 22.9006 14.4365 22.6777C12.1518 20.3928 10.7855 17.3487 10.5957 14.123L10.5557 13.4463L9.87891 13.4062C6.65302 13.2165 3.60823 11.8494 1.32324 9.56445C1.10064 9.34171 0.996248 9.02655 1.04102 8.71484C1.08604 8.40317 1.27533 8.13036 1.55176 7.97949C6.95664 5.0314 12.8583 3.10177 18.9609 2.28809L20.8398 2.03809C20.8459 2.03728 20.8523 2.03683 20.8584 2.03613C20.8798 2.03369 20.9013 2.03231 20.9229 2.03125C20.9339 2.0307 20.945 2.02948 20.9561 2.0293H20.9717C21.0004 2.02928 21.029 2.03076 21.0576 2.0332ZM12.5254 12.8896L12.5918 14.0059C12.7255 16.2769 13.5481 18.441 14.9316 20.2197C17.2248 15.7005 18.7931 10.8483 19.5752 5.83984L12.5254 12.8896ZM18.1611 4.4248C13.1525 5.20687 8.29955 6.77511 3.78027 9.06836C5.55942 10.4526 7.72427 11.2765 9.99609 11.4102L11.1104 11.4756L18.1611 4.4248Z" fill="currentColor"/></svg>',
   call: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2 16 16 0 0 0 16 16 2 2 0 0 0 2-2v-3l-5-2-2 2a11 11 0 0 1-6-6l2-2-2-5Z"/></svg>',
 };
 const tripChatDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -34,8 +35,8 @@ if (tripDrawer) {
     '<button type="button" class="fd-x" data-trip="close" aria-label="Закрыть перевозку" autofocus>' + closeIcon + '</button>' +
     '<h2 id="trip-heading">Перевозка</h2>' +
     '<details class="trip-options"><summary class="sq" aria-label="Действия с заявкой"><span aria-hidden="true">•••</span></summary>' +
-    '<div class="trip-menu"><button type="button" data-trip="copy">Скопировать номер заявки</button></div></details>' +
-    '<span class="trip-copy-feedback sr" role="status"></span></header><div class="fd-body trip-body"><div class="trip-identity"></div>' +
+    '<div class="trip-menu"><button type="button" data-trip="reject">Отклонить</button></div></details>' +
+    '</header><div class="fd-body trip-body"><div class="trip-identity"></div>' +
     '<div class="trip-route-view"></div><section class="trip-section-view" hidden></section></div></div></section>';
   document.body.append(tripDrawer);
   tripDrawer.addEventListener('cancel', (event) => {
@@ -104,7 +105,9 @@ function openTripDrawer(order) {
     '</h3><span class="tag t-cnt">' + tripStatus(S.taken[order.id]) + '</span>';
   paintTripDrawer();
   showTripSection('route');
-  tripDrawer.querySelector('.trip-options').open = false;
+  const options = tripDrawer.querySelector('.trip-options');
+  options.open = false;
+  options.hidden = tripTab(S.taken[order.id]) !== 'active';
   tripDrawer.querySelector('.trip-body').scrollTop = 0;
   closeDD();
   dpClose();
@@ -113,6 +116,7 @@ function openTripDrawer(order) {
 }
 
 function closeTripDrawer() {
+  tripChatHeaderObserver?.disconnect();
   tripDrawer.classList.remove('fd-open');
   tripDrawer.close();
   tripDetails.order = null;
@@ -204,6 +208,7 @@ function paintTripDrawer(focusSelector) {
 
 function showTripSection(section) {
   if (section === 'return') return;
+  tripChatHeaderObserver?.disconnect();
   tripDrawer.querySelectorAll('[data-trip="section"]').forEach((button) => {
     button.setAttribute('aria-pressed', button.dataset.section === section);
   });
@@ -220,13 +225,13 @@ function showTripSection(section) {
   const { order, info } = tripDetails;
   const booking = S.taken[order.id];
   if (section === 'messages') {
-    panel.innerHTML = '<div class="trip-chat-header"><div class="trip-chat-contact">' +
+    panel.innerHTML = '<div class="trip-chat-top"><div class="trip-chat-header"><div class="trip-chat-contact">' +
       '<span class="ava" aria-hidden="true">' + esc(info.ini) + '</span><div><h3>' + esc(info.company) +
       '</h3><small>Грузовладелец</small></div></div>' +
       '<div class="trip-chat-header-actions"><details class="trip-chat-call"><summary class="trip-chat-icon-button" aria-label="Звонок" title="Звонок">' + tripChatIcons.call + '</summary>' +
       tripChatCallHTML(order) + '</details><button type="button" class="trip-chat-icon-button" data-trip="chat-search" aria-label="Поиск по чату" aria-controls="trip-chat-search" aria-expanded="false">' +
       tripChatIcons.search + '</button></div></div>' +
-      '<div class="trip-chat-search" id="trip-chat-search" hidden><input type="search" class="inp" aria-label="Найти в чате" placeholder="Найти в чате"></div>' +
+      '<div class="trip-chat-search" id="trip-chat-search" hidden><input type="search" class="inp" aria-label="Найти в чате" placeholder="Найти в чате"></div></div>' +
       '<div class="trip-chat-log" role="log" aria-label="История чата"></div>' +
       '<form class="trip-chat-form"><div class="trip-chat-files"></div><div class="trip-chat-controls">' +
       '<input type="file" name="attachments" multiple hidden>' +
@@ -234,6 +239,22 @@ function showTripSection(section) {
       '<div class="trip-chat-input-shell"><label for="trip-message" class="sr">Сообщение</label><textarea id="trip-message" name="message" class="inp" rows="1" placeholder="Сообщение…">' +
       esc(currentTripChat().draft) + '</textarea>' +
       '<button type="submit" class="big2 trip-chat-send" aria-label="Отправить" aria-keyshortcuts="Control+Enter" title="Отправить (Ctrl+Enter)">' + tripChatIcons.send + '</button></div></div></form>';
+    const log = panel.querySelector('.trip-chat-log');
+    const top = panel.querySelector('.trip-chat-top');
+    let idle;
+    log.addEventListener('scroll', () => {
+      log.classList.add('is-scrolling');
+      clearTimeout(idle);
+      idle = setTimeout(() => log.classList.remove('is-scrolling'), 650);
+    }, { passive: true });
+    const sizeHeader = () => {
+      const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight <= 2;
+      log.style.setProperty('--trip-chat-top', top.offsetHeight + 'px');
+      if (atBottom) log.scrollTop = log.scrollHeight;
+    };
+    sizeHeader();
+    tripChatHeaderObserver = new ResizeObserver(sizeHeader);
+    tripChatHeaderObserver.observe(top);
     renderTripChat();
     syncTripChatComposer();
     return;
@@ -267,11 +288,9 @@ function currentTripChat() {
 function syncTripChatComposer() {
   const { draft, files } = currentTripChat();
   const form = tripDrawer.querySelector('.trip-chat-form');
-  if (!CSS.supports('field-sizing', 'content')) {
-    const input = form.elements.message;
-    input.style.height = 'auto';
-    input.style.height = input.scrollHeight + 'px';
-  }
+  const input = form.elements.message;
+  input.style.height = 'auto';
+  input.style.height = input.scrollHeight + 'px';
   form.querySelector('[type="submit"]').disabled = !draft.trim() && !files.length;
   form.querySelector('.trip-chat-files').innerHTML = files.map((file, index) =>
     '<span class="trip-chat-file"><span>' + esc(file.name) + '</span>' +
@@ -355,13 +374,29 @@ function handleTripAction(event) {
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       break;
     }
-    case 'copy':
+    case 'reject': {
+      const id = tripDetails.order.id;
+      if (tripTab(S.taken[id]) !== 'active') break;
       target.closest('details').open = false;
-      navigator.clipboard?.writeText(tripDetails.order.id).then(
-        () => { tripDrawer.querySelector('.trip-copy-feedback').textContent = 'Номер заявки скопирован'; },
-        () => { tripDrawer.querySelector('.trip-copy-feedback').textContent = 'Не удалось скопировать номер заявки'; }
-      );
+      if (!window.confirm('Отклонить заявку №' + id + '?')) {
+        tripDrawer.querySelector('.trip-options summary').focus();
+        break;
+      }
+      const taken = store.get('taken', {});
+      const booking = taken[id];
+      if (!booking || tripTab(booking) !== 'active') break;
+      taken[id] = { ...booking, status: 'rejected' };
+      store.set('taken', taken);
+      S.taken = store.get('taken', {});
+      if (tripTab(S.taken[id]) !== 'rejected') {
+        window.alert('Не удалось сохранить статус заявки. Попробуйте ещё раз.');
+        break;
+      }
+      $('q').value = '';
+      set({ ...emptyTripFilters, tab: 'rejected', q: '', from: '', to: '', day: '', body: '', cap: '', vol: '', wt: '', types: {} });
+      hideDetail(true);
       break;
+    }
     case 'point':
       if (tripDetails.expanded.has(point)) tripDetails.expanded.delete(point);
       else tripDetails.expanded.add(point);

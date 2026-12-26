@@ -292,11 +292,37 @@ body:has(.trip-drawer[open]) {
   transform: translate(0, -50%);
 }
 
+.trip-body:has(.trip-chat:not([hidden])) {
+  --trip-chat-inset: 24px;
+  padding: 0;
+  overflow: hidden;
+}
+
 .trip-chat:not([hidden]) {
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   flex: 1;
-  min-height: 240px;
+  min-height: 0;
+}
+
+.trip-chat-top {
+  position: absolute;
+  z-index: 1;
+  inset: 0 var(--trip-chat-inset) auto;
+  padding-top: 12px;
+  pointer-events: none;
+}
+
+.trip-chat-top .trip-chat-header-actions,
+.trip-chat-top .trip-chat-search {
+  pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .trip-body:has(.trip-chat:not([hidden])) {
+    --trip-chat-inset: 16px;
+  }
 }
 
 .trip-chat-header {
@@ -378,6 +404,7 @@ body:has(.trip-drawer[open]) {
   flex-basis: 36px;
   width: 36px;
   height: 36px;
+  background: transparent;
 }
 
 .trip-chat-call {
@@ -426,9 +453,15 @@ body:has(.trip-drawer[open]) {
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  padding: 8px 0;
+  padding: calc(var(--trip-chat-top, 64px) + 8px) var(--trip-chat-inset) 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.trip-chat-log.is-scrolling {
+  scrollbar-color: var(--border) transparent;
 }
 
 .trip-chat-log > :first-child {
@@ -463,8 +496,16 @@ body:has(.trip-drawer[open]) {
   overflow-wrap: anywhere;
 }
 
-.trip-message-text {
+.trip-message-text,
+.trip-chat-form textarea.inp {
+  font: var(--text-body);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t1);
+  text-align: left;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .trip-message time {
@@ -475,8 +516,9 @@ body:has(.trip-drawer[open]) {
 
 .trip-chat-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding-top: 8px;
+  padding: 8px var(--trip-chat-inset) 12px;
 }
 
 .trip-chat-controls {
@@ -487,7 +529,7 @@ body:has(.trip-drawer[open]) {
 
 .trip-chat-input-shell {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   padding: 1px;
   border-radius: 22px;
@@ -501,13 +543,12 @@ body:has(.trip-drawer[open]) {
   min-height: 42px;
   max-height: min(162px, 32dvh);
   padding: 10px 50px 10px 14px;
-  field-sizing: content;
+  box-sizing: border-box;
   border: 0;
   border-radius: inherit;
   outline: none;
   box-shadow: none;
   background: transparent;
-  line-height: 20px;
   resize: none;
 }
 

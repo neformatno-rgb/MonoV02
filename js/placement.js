@@ -6,7 +6,7 @@ const trips = placementView === 'trips';
 const tripTabs = {
   active: { label: 'Активные', status: 'Ожидает подтверждения', empty: 'Нет активных перевозок', description: 'Оформленные заявки появятся здесь.' },
   completed: { label: 'Завершенные', status: 'Завершена', empty: 'Нет завершенных перевозок', description: 'Здесь появятся завершенные перевозки.' },
-  rejected: { label: 'Отклоненные', status: 'Отклонена', empty: 'Нет отклоненных заявок', description: 'Здесь появятся отклоненные заявки.' },
+  rejected: { label: 'Отклоненные', status: 'Отклонено', empty: 'Нет отклоненных заявок', description: 'Здесь появятся отклоненные заявки.' },
 };
 const tripTab = (booking) => Object.hasOwn(tripTabs, booking?.status) ? booking.status : 'active';
 const tripStatus = (booking) => tripTabs[tripTab(booking)].status;
