@@ -69,8 +69,8 @@ function cardHTML(o) {
     '</div>') + mCardHTML(o, price, saved) + '</article>';
 }
 
-function emptyListCard(title, description, action = '') {
-  return '<div class="card empty"><img class="eill" src="assets/img/empty-search.png" width="160" alt="">' +
+function emptyListCard(title, description, action = '', illustration = 'empty-search.png') {
+  return '<div class="card empty"><img class="eill" src="assets/img/' + illustration + '" width="160" alt="">' +
     '<b>' + title + '</b><span>' + description + '</span>' + action + '</div>';
 }
 
@@ -122,7 +122,8 @@ function render() {
     trips ? emptyTripList() :
     emptyListCard(...(EMPTY[S.tab] || EMPTY.all),
       S.tab === 'track' ? '<button type="button" class="ebtn" data-act="track">Создать отслеживание</button>' :
-      ['all', 'published'].includes(S.tab) ? '<button type="button" class="reset" data-act="reset" style="margin-top:8px">Сбросить фильтры</button>' : '');
+      ['all', 'published'].includes(S.tab) ? '<button type="button" class="reset" data-act="reset" style="margin-top:8px">Сбросить фильтры</button>' : '',
+      S.tab === 'track' ? 'empty-track.png' : 'empty-search.png');
   // pager
   const pg = $('pager');
   if (!l.length) { pg.hidden = true; } else {
