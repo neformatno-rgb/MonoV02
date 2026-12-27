@@ -352,6 +352,11 @@
   margin-bottom: 8px;
 }
 
+.empty .big2 {
+  margin-top: 8px;
+  padding: 0 20px;
+}
+
 .ebtn {
   height: 40px;
   margin-top: 8px;

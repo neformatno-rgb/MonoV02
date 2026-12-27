@@ -88,7 +88,7 @@ function emptyTripList() {
   const title = hasTrips ? EMPTY.all[0] : tab.empty;
   const description = hasTrips ? 'Проверьте номер заявки или сбросьте фильтры.' : tab.description;
   const action = hasTrips ? '<button type="button" class="ebtn" data-act="reset">Сбросить фильтры</button>' :
-    S.tab === 'active' ? '<a class="ebtn" href="index.html">Перейти к поиску грузов</a>' : '';
+    S.tab === 'active' ? '<button type="button" class="big2" data-act="search">Перейти к поиску грузов</button>' : '';
   return '<div class="card empty">' + EMPTY_SEARCH_ILL + '<b>' + title + '</b><span>' + description + '</span>' + action + '</div>';
 }
 
@@ -223,6 +223,7 @@ $('list').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.dataset.id; const o = ALL.find((x) => x.id === id);
   if (b.dataset.act === 'reset') return resetAll();
+  if (b.dataset.act === 'search') return location.assign('index.html');
   if (b.dataset.act === 'track') return toast('Создание отслеживания — в следующей итерации');
   if (b.dataset.act === 'details') return showDetail(id, true);
   if (b.dataset.act === 'copy') {
