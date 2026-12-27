@@ -17,27 +17,53 @@ const FLEET = {
 };
 const BONUS_BALANCE = 1000;
 // contracts with this cargo owner (first step of the flow)
-const contractsFor = (co) => ['01/21 №Д-1224.2021 (ООО «' + co + '»)', '07/23 №Д-3381.2023 (ООО «' + co + '»)'];
+const CONTRACTS = ['01/21 №Д-1224.2021', '07/23 №Д-3381.2023'];
 const PH = { contract: 'Выберите договор', truck: 'Выберите машину', trailer: 'Выберите прицеп', driver: 'Выберите водителя' };
 
 const ckEl = $('ck');
-const qid = new URLSearchParams(location.search).get('id');
+const params = new URLSearchParams(location.search);
+const qid = params.get('id');
 const o = ALL.find((x) => x.id === qid) || ALL.find((x) => x.tags.length === 1 && x.tags[0] === 'Фикс') || ALL[0];
 const X = orderInfo(o);
-const OPTS = Object.assign({ contract: { label: 'Договор', items: contractsFor(X.company) } }, FLEET);
-const theme = { get: () => store.get('theme', 'light') };
+const booking = store.get('taken', {})[o.id];
+const editFleet = params.get('edit') === 'fleet' && qid === o.id && booking &&
+  (!booking.truck || !booking.trailer || !booking.driver);
+const tripUrl = 'index.html?view=trips#' + encodeURIComponent(o.id);
+const fleetSelection = (key, value) => {
+  const index = FLEET[key].items.findIndex((item) => item === value ||
+    (key === 'driver' && item.split(' | ')[0] === value));
+  return index < 0 ? null : index;
+};
+const OPTS = Object.assign({ contract: { label: 'Договор', items: CONTRACTS } }, FLEET);
 const C = {
   // step by step: contract → payment method → rolling stock (+ extras); everything starts empty
   vat: true, contract: null, pay: null, truck: null, trailer: null, driver: null,
   fuel: false, fuelSum: '', bonus: false, bonusSum: '', ins: false,
-  done: !!store.get('taken', {})[o.id], open: null, tried: false, // tried: «Оформить» was pressed — empty required fields get highlighted
+  done: !!booking, open: null, tried: false, // tried: «Оформить» was pressed — empty required fields get highlighted
 };
+
+if (editFleet) {
+  C.truck = fleetSelection('truck', booking.truck);
+  C.trailer = fleetSelection('trailer', booking.trailer);
+  C.driver = fleetSelection('driver', booking.driver);
+}
+
+function selectedFleet() {
+  const [driver, driverLicense, driverBirthDate] = FLEET.driver.items[C.driver].split(' | ');
+  return {
+    driver,
+    driverLicense,
+    driverBirthDate,
+    trailer: FLEET.trailer.items[C.trailer],
+    truck: FLEET.truck.items[C.truck],
+  };
+}
 
 const money2 = (n) => (Math.round(n * 100) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
 const num = (v) => { const n = parseInt(String(v).replace(/\D/g, ''), 10); return isNaN(n) ? 0 : n; };
 const ckBase = () => o.price * (C.vat ? 1.22 : 1);
 const PAYS = [
-  { k: 'std', icon: RUB, title: 'Стандартная оплата', total: () => ckBase(), sub: () => 'Оплата через 15 дней' },
+  { k: 'std', icon: RUB, title: 'Стандартная оплата', total: () => ckBase(), sub: () => 'Оплата не позднее 15 рабочих дней' },
   { k: 'fast', icon: BOLT, title: 'Быстрая оплата', total: () => ckBase() * 0.95, sub: () => 'Оплата через 5 дней' },
   { k: 'load', icon: FAST, title: 'Оплата после погрузки', total: () => ckBase() * 0.97, sub: () => money2(ckBase() * 0.5) + ' сразу' },
 ];
@@ -94,6 +120,14 @@ function panelHTML() {
 }
 
 function render() {
+  if (editFleet) {
+    ckEl.innerHTML = '<div class="ck-head phead"><button type="button" class="dback" data-c="back">' +
+      DI.back + 'Заявка ' + esc(o.id) + '</button></div>' +
+      '<section class="dcard dsec" id="ck-fleet"><h2>Укажите подвижной состав</h2><div class="ck-fleet">' +
+      selectHTML('truck') + selectHTML('trailer') + selectHTML('driver') +
+      '</div><button type="button" class="ck-go" data-c="save-fleet">Сохранить</button></section>';
+    return;
+  }
   const t = totals();
   const pay = PAYS.map((p) => '<button type="button" class="ck-pay" data-c="pay" data-k="' + p.k + '" role="radio" aria-checked="' + (C.pay === p.k) + '">' +
     '<span class="ck-pi">' + p.icon + '</span><span class="ck-radio">' + CHECK_W + '</span>' +
@@ -185,7 +219,28 @@ const goBack = () => { if (document.referrer && new URL(document.referrer, locat
 ckEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   switch (b.dataset.c) {
-    case 'back': goBack(); break;
+    case 'back': if (editFleet) location.href = tripUrl; else goBack(); break;
+    case 'save-fleet': {
+      if (!editFleet) break;
+      if (!fleetDone()) {
+        C.tried = true;
+        render();
+        ckEl.querySelector('.ck-sel.err')?.focus();
+        break;
+      }
+      const taken = store.get('taken', {});
+      if (!taken[o.id]) break;
+      const fleet = selectedFleet();
+      taken[o.id] = { ...taken[o.id], ...fleet };
+      store.set('taken', taken);
+      const saved = store.get('taken', {})[o.id];
+      if (!Object.entries(fleet).every(([key, value]) => saved?.[key] === value)) {
+        toast('Не удалось сохранить подвижной состав. Попробуйте ещё раз.');
+        break;
+      }
+      location.href = tripUrl;
+      break;
+    }
     case 'pay': {
       C.pay = b.dataset.k; if (num(C.fuelSum) > fuelMax()) C.fuelSum = String(fuelMax()); render();
       const nb = ckEl.querySelector('.ck-pay[data-k="' + C.pay + '"]'); if (nb) nb.focus({ preventScroll: true });
@@ -212,10 +267,14 @@ ckEl.addEventListener('click', (e) => {
       if (C.bonus && num(C.bonusSum) > BONUS_BALANCE) { toast('Столько бонусов нет на счету'); ckEl.querySelector('[data-c="bonusSum"]').focus(); break; }
       const taken = store.get('taken', {});
       if (!taken[o.id]) {
+        const payment = PAYS.find((option) => option.k === C.pay);
         taken[o.id] = {
           price: t.cost / (C.vat ? 1.22 : 1),
-          driver: FLEET.driver.items[C.driver].split(' | ')[0],
-          truck: FLEET.truck.items[C.truck],
+          contract: OPTS.contract.items[C.contract],
+          paymentMethod: payment.title,
+          paymentTerm: { std: payment.sub(), fast: 'Через 5 дней', load: '50% после погрузки' }[C.pay],
+          bookedAt: new Date().toISOString(),
+          ...selectedFleet(),
         };
         store.set('taken', taken);
       }
@@ -274,24 +333,12 @@ window.addEventListener('scroll', () => {
   ckEl.querySelectorAll('.dtabs .tab').forEach((t) => t.classList.toggle('on', t.dataset.k === cur));
 }, { passive: true, capture: true });
 
-// ---------- shell: theme, side menu, phone header ----------
-let navOpen = store.get('nav-open', window.matchMedia('(min-width:1024px)').matches);
-function chrome() {
-  const dark = theme.get() === 'dark';
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  $('themeSw').classList.toggle('on', dark); $('themeBtn').setAttribute('aria-checked', dark); $('themeBtnM').setAttribute('aria-checked', dark);
-  $('side').classList.toggle('open', navOpen); $('navBtn').setAttribute('aria-expanded', navOpen); $('navBtn').setAttribute('aria-label', navOpen ? 'Свернуть меню' : 'Развернуть меню');
-  document.body.classList.toggle('menu-open', navOpen);
-}
-const flip = () => { store.set('theme', theme.get() === 'dark' ? 'light' : 'dark'); chrome(); };
-$('themeBtn').addEventListener('click', flip); $('themeBtnM').addEventListener('click', flip);
-$('navBtn').addEventListener('click', () => { navOpen = !navOpen; store.set('nav-open', navOpen); chrome(); });
 document.querySelector('.mbk').addEventListener('click', goBack);
 $('mSub').addEventListener('click', () => toast('Подписка на поиск — на странице «Поиск грузов»'));
 let tt;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2600); }
 
-chrome();
+initStandaloneMenuShell();
 render();
 // sticky page head (component) — same behaviour as on the order page
 initPageHead(() => ckEl.querySelector('.phead'), () => true)();

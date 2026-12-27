@@ -1,4 +1,35 @@
-/* Shared navigation labels and lower actions from the desktop shell. */
+/* Shared navigation and theme controls. */
+'use strict';
+
+function renderMenuShell(theme, navOpen) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = theme;
+  $('themeSw').classList.toggle('on', dark);
+  $('themeBtn').setAttribute('aria-checked', dark);
+  $('themeBtnM').setAttribute('aria-checked', dark);
+  $('side').classList.toggle('open', navOpen);
+  document.body.classList.toggle('menu-open', navOpen);
+  $('navBtn').setAttribute('aria-expanded', navOpen);
+  $('navBtn').setAttribute('aria-label', navOpen ? 'Свернуть меню' : 'Развернуть меню');
+}
+
+function initStandaloneMenuShell() {
+  let theme = store.get('theme', 'light');
+  let navOpen = store.get('nav-open', window.matchMedia('(min-width:1024px)').matches);
+  const toggleTheme = () => {
+    theme = store.get('theme', 'light') === 'dark' ? 'light' : 'dark';
+    store.set('theme', theme);
+    renderMenuShell(theme, navOpen);
+  };
+  $('themeBtn').addEventListener('click', toggleTheme);
+  $('themeBtnM').addEventListener('click', toggleTheme);
+  $('navBtn').addEventListener('click', () => {
+    navOpen = !navOpen;
+    store.set('nav-open', navOpen);
+    renderMenuShell(store.get('theme', theme), navOpen);
+  });
+  renderMenuShell(theme, navOpen);
+}
 (function () {
   const side = document.getElementById('side');
   if (!side) return;

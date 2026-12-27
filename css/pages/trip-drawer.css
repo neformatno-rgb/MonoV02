@@ -73,6 +73,11 @@ body:has(.trip-drawer[open]) {
   min-height: 0;
 }
 
+.trip-body,
+.trip-chat-log {
+  scrollbar-gutter: stable;
+}
+
 .trip-route-view:not([hidden]) {
   display: grid;
   gap: 20px;
@@ -294,6 +299,7 @@ body:has(.trip-drawer[open]) {
 
 .trip-body:has(.trip-chat:not([hidden])) {
   --trip-chat-inset: 24px;
+  scrollbar-gutter: auto;
   padding: 0;
   overflow: hidden;
 }
@@ -594,4 +600,150 @@ body:has(.trip-drawer[open]) {
   border: 0;
   background: transparent;
   color: var(--t2);
+}
+
+.trip-body:has(.trip-order:not([hidden])) {
+  background: var(--surface);
+  color: var(--t1);
+  padding-inline: 24px;
+  gap: 24px;
+}
+
+.trip-order-heading,
+.trip-order-section summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trip-order-heading {
+  margin: 24px 0 16px;
+}
+
+.trip-order h4 {
+  margin: 0;
+  color: var(--t1);
+  font: var(--text-accent);
+}
+
+.trip-order-section {
+  margin-inline: -24px;
+  padding: 0 24px;
+  border-top: 1px solid var(--line);
+}
+
+.trip-order-section summary {
+  padding-block: 24px;
+  color: var(--t1);
+  list-style: none;
+  cursor: pointer;
+  font: var(--text-h2);
+}
+
+.trip-order-section summary::-webkit-details-marker {
+  display: none;
+}
+
+.trip-order-section[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.trip-order-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.trip-order-section .trip-order-fields {
+  margin: 0 0 24px;
+}
+
+.trip-order-section h4 {
+  margin-bottom: 16px;
+}
+
+.trip-order-fields dt {
+  color: var(--t2);
+  font: var(--text-caption);
+}
+
+.trip-order-fields dd {
+  color: var(--t1);
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.trip-order-fields dd {
+  margin: 6px 0 0;
+}
+
+.trip-order-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 480px) {
+  .trip-order-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#trip-order-route {
+  margin: 0 0 24px;
+  padding: 0;
+}
+
+.trip-order-route-section {
+  position: relative;
+  color: var(--t1);
+}
+
+.trip-order-route-controls {
+  position: absolute;
+  top: 22px;
+  inset-inline-end: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-order-route-section > details:not([open]) + .trip-order-route-controls {
+  display: none;
+}
+
+@media (max-width: 500px) {
+  .trip-order-route-section > details[open] > summary {
+    padding-bottom: 52px;
+  }
+
+  .trip-order-route-controls {
+    top: 56px;
+    inset-inline-end: 0;
+  }
+}
+
+.trip-order-parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.trip-order-signature {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding: 8px;
+  border: 1px dashed currentColor;
+  color: var(--accent, #206cde);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: var(--text-caption);
+}
+
+@media (max-width: 480px) {
+  .trip-order-parties {
+    grid-template-columns: 1fr;
+  }
 }

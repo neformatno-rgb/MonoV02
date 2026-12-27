@@ -284,39 +284,6 @@ button.mini:hover .sqb .s {
   font-weight: 700;
 }
 
-.props {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 16px 24px;
-}
-
-.prop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--t2);
-}
-
-.prop>span {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.prop small {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--t2);
-}
-
-.prop b {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--t1);
-}
-
 .rhd {
   display: flex;
   align-items: center;
@@ -1204,10 +1171,6 @@ button.mini:hover .sqb .s {
 
   .vsep {
     display: none;
-  }
-
-  .props {
-    grid-template-columns: minmax(0,1fr);
   }
 
   .dtabs {

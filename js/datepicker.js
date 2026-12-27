@@ -7,7 +7,6 @@ const dpDate = (i) => new Date(2026, 9, 31 + i);
 const dpIdx = (d) => Math.round((d - DP_BASE) / 864e5);
 const DP_MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const DP_WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const DP_CHEV = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><path d="M11.4619 15.8867C11.0715 16.2771 10.4374 16.2769 10.0469 15.8867C9.65679 15.4962 9.65658 14.8631 10.0469 14.4727L12.5234 11.9971L10.0479 9.52148C9.65734 9.13097 9.65737 8.49697 10.0479 8.10644C10.4383 7.71618 11.0714 7.71632 11.4619 8.10645L14.6445 11.2891C15.0347 11.6796 15.0349 12.3137 14.6445 12.7041L11.4619 15.8867Z" fill="currentColor"/></svg>';
 const dayRange = (v) => { if (!v) return null; const [a, b] = v.split('-').map(Number); return [a, b || a]; };
 const rangeLabel = (r) => r[0] === r[1] ? dayLabel(r[0]) : dayLabel(r[0]) + ' — ' + dayLabel(r[1]);
 

@@ -5,7 +5,14 @@
 const ILL = ['assets/img/extras/fuel.svg', 'assets/img/extras/insurance.svg', 'assets/img/extras/bonus.svg'];
 const OFFER_TTL = 30 * 60 * 1000;
 const timerText = (ms) => { if (ms <= 0) return 'Время ожидания истекло'; const t = Math.ceil(ms / 1000); return 'Ожидание ответа ' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-setInterval(() => { document.querySelectorAll('.wtimer').forEach((el) => { const id = V.id; const at = S.offerAt[id]; if (!at) return; el.textContent = timerText(OFFER_TTL - (Date.now() - at)); }); }, 1000);
+setInterval(() => {
+  const at = S.offerAt[V.id];
+  if (!at) return;
+  const timer = document.querySelector('.wtimer');
+  if (!timer) return;
+  const label = timerText(OFFER_TTL - (Date.now() - at));
+  if (timer.textContent !== label) timer.textContent = label;
+}, 1000);
 const V = { id: null, edit: false, seg: 'tariff', pay: true, map: false, only: false, closed: {}, docs: {}, section: 'manager', odocs: { 0: true, 1: true, 2: true }, /* «Прочие условия» open by default */ offer: '' , listY: 0 };
 
 // «Прочие условия»: a stable per-order subset of each list (mock data)
@@ -37,7 +44,6 @@ function pickSome(list, seed, min) {
   const h = hashStr(seed); const out = list.filter((x, i) => (h >> i) & 1);
   return out.length >= min ? out : list.slice(0, Math.max(min, out.length));
 }
-function propHTML(icon, label, value) { return '<div class="prop">' + DI[icon] + '<span><small>' + label + '</small><b>' + esc(value) + '</b></span></div>'; }
 
 function detailHTML(o) {
   const X = orderInfo(o);
@@ -114,7 +120,7 @@ function detailHTML(o) {
       '<div class="cost mine"><small>Ваше предложение</small><b>' + money(offered) + '</b></div></div>';
     ctaHTML = '<button type="button" class="big2" data-d="edit">Изменить предложение</button>';
   }
-  h += '<aside class="dr">' + (pending ? '<div class="wbanner" role="status"><span class="wtimer" data-left="' + left + '">' + timerText(left) + '</span></div>' : '') +
+  h += '<aside class="dr">' + (pending ? '<div class="wbanner" role="status"><span class="wtimer">' + timerText(left) + '</span></div>' : '') +
     '<div class="dcard panel' + (pending ? ' under' : '') + '">' + (canCounter ? '<div class="seg" role="tablist" aria-label="Цена">' +
     '<button type="button" role="tab" data-d="seg" data-seg="tariff" aria-selected="' + !counter + '">Тариф заказчика</button>' +
     '<button type="button" role="tab" data-d="seg" data-seg="counter" aria-selected="' + counter + '">Встречное</button></div>' : '') +
@@ -124,18 +130,27 @@ function detailHTML(o) {
   return h;
 }
 
-function orderRouteHTML(o, X, price, cargoLine) {
-  const anyOpen = X.pts.some((p, i) => !V.closed[i]);
-  const toggleLabel = anyOpen ? 'Свернуть все точки' : 'Раскрыть все точки';
-  let h = '<section class="dcard dsec' + (V.only ? ' only-cargo' : '') + '" id="d-route"><div class="rhd"><h2>Маршрут</h2>' +
-    '<button type="button" class="only" role="switch" aria-checked="' + V.only + '" data-d="only">Показать только грузы<span class="sw' + (V.only ? ' on' : '') + '"></span></button>' +
-    '<button type="button" class="xall" data-d="all" aria-label="' + toggleLabel + '" title="' + toggleLabel + '">' +
-    (anyOpen ? EXPAND_ALL : COLLAPSED_ALL) + '</button></div>' +
-    (o.dist ? '<div class="map' + (V.map ? ' open' : '') + '"><img src="' + MAP_SRC + '" alt="Карта маршрута ' + esc(o.from) + ' — ' + esc(o.to) + '">' +
+function orderRouteCargoSwitch(only, large = false) {
+  return '<button type="button" class="only" role="switch" aria-checked="' + only +
+    '" data-d="only">Показать только грузы<span class="sw' + (large ? ' lg' : '') + (only ? ' on' : '') + '"></span></button>';
+}
+
+function orderRouteToggleButton(expanded) {
+  const label = expanded ? 'Свернуть все точки' : 'Раскрыть все точки';
+  return '<button type="button" class="xall" data-d="all" aria-label="' + label + '" title="' + label + '">' +
+    (expanded ? EXPAND_ALL : COLLAPSED_ALL) + '</button>';
+}
+
+function orderRouteHTML(o, X, price, cargoLine, state = V, embedded = false) {
+  const anyOpen = X.pts.some((p, i) => !state.closed[i]);
+  let h = '<section class="dcard dsec' + (state.only ? ' only-cargo' : '') + '" id="' + (embedded ? 'trip-order-route' : 'd-route') + '">' +
+    (embedded ? '' : '<div class="rhd"><h2>Маршрут</h2>' + orderRouteCargoSwitch(state.only) +
+      orderRouteToggleButton(anyOpen) + '</div>') +
+    (o.dist ? '<div class="map' + (state.map ? ' open' : '') + '"><img src="' + MAP_SRC + '" alt="Карта маршрута ' + esc(o.from) + ' — ' + esc(o.to) + '">' +
     '<span class="mpill">' + nf(o.dist) + ' км — ' + (price / o.dist).toFixed(2).replace('.', ',') + ' ₽/км</span>' +
-    '<button type="button" class="mbtn" data-d="map" aria-expanded="' + V.map + '">' + (V.map ? 'Скрыть карту' : 'Показать карту') + CHEV16 + '</button></div>' : '') + '<div class="stops">';
+    '<button type="button" class="mbtn" data-d="map" aria-expanded="' + state.map + '">' + (state.map ? 'Скрыть карту' : 'Показать карту') + CHEV16 + '</button></div>' : '') + '<div class="stops">';
   X.pts.forEach((p, i) => {
-    const closed = !!V.closed[i];
+    const closed = !!state.closed[i];
     const label = p.kind === 'ld' ? 'Погрузка' : 'Разгрузка';
     h += '<div class="stop ' + p.kind + (closed ? ' closed' : '') + '"><span class="num ' + p.kind + '">' + (i + 1) + '</span>' +
       '<button type="button" class="shead" data-d="stop" data-i="' + i + '" aria-expanded="' + !closed + '">' + (p.rating ? '<span class="rpill">' + I.star + esc(p.rating) + '</span>' : '') + '<span class="sc">' + esc(p.city) + '</span>' + CHEV24.replace('<svg ', '<svg class="chev" ') + '</button>' +
@@ -150,6 +165,53 @@ function orderRouteHTML(o, X, price, cargoLine) {
   });
   h += '</div></section>';
   return h;
+}
+
+function handleOrderRouteAction(route, button, state, controls = route) {
+  const stops = [...route.querySelectorAll('[data-d="stop"]')];
+  switch (button.dataset.d) {
+    case 'only':
+      state.only = !state.only;
+      route.classList.toggle('only-cargo', state.only);
+      button.setAttribute('aria-checked', state.only);
+      button.querySelector('.sw').classList.toggle('on', state.only);
+      return;
+    case 'map':
+      state.map = !state.map;
+      route.querySelector('.map').classList.toggle('open', state.map);
+      button.setAttribute('aria-expanded', state.map);
+      button.firstChild.textContent = state.map ? 'Скрыть карту' : 'Показать карту';
+      return;
+    case 'geo': {
+      const done = () => {
+        button.classList.add('done');
+        showTip(button, 'Скопировано');
+        clearTimeout(button._t);
+        button._t = setTimeout(() => { button.classList.remove('done'); hideInfo(); }, 1600);
+      };
+      try { navigator.clipboard.writeText(button.dataset.geo).then(done, done); } catch (err) { done(); }
+      return;
+    }
+    case 'all':
+    case 'stop': {
+      const toggleAll = button.dataset.d === 'all';
+      const closeAll = stops.some((stop) => !state.closed[stop.dataset.i]);
+      for (const stop of toggleAll ? stops : [button]) {
+        const index = stop.dataset.i;
+        const closed = toggleAll ? closeAll : !state.closed[index];
+        state.closed[index] = closed;
+        stop.closest('.stop').classList.toggle('closed', closed);
+        stop.setAttribute('aria-expanded', !closed);
+      }
+      const all = controls.querySelector('[data-d="all"]');
+      const expanded = stops.some((stop) => !state.closed[stop.dataset.i]);
+      const label = expanded ? 'Свернуть все точки' : 'Раскрыть все точки';
+      all.setAttribute('aria-label', label);
+      all.title = label;
+      all.innerHTML = expanded ? EXPAND_ALL : COLLAPSED_ALL;
+      break;
+    }
+  }
 }
 
 function orderDocsHTML(documents) {
@@ -233,6 +295,8 @@ detailEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-d]'); if (!b) return;
   const o = ALL.find((x) => x.id === V.id); if (!o) return;
   const X = placement ? placementOrderInfo(o) : orderInfo(o);
+  const route = b.closest('#d-route');
+  if (route) { handleOrderRouteAction(route, b, V); return; }
   switch (b.dataset.d) {
     case 'back': if (history.state && history.state.order) history.back(); else hideDetail(true); break;
     case 'placement-edit':
@@ -249,10 +313,6 @@ detailEl.addEventListener('click', (e) => {
     case 'profile': toast('Профиль компании ' + X.company + ' — в следующей итерации'); break;
     case 'chat': toast('Чат с ' + X.company + ' откроется здесь'); break;
     case 'jump': { V.section = b.dataset.to; detailEl.querySelectorAll('.dtabs .tab').forEach((t) => { t.classList.toggle('on', t === b); if (placement) t.setAttribute('aria-current', t === b ? 'location' : 'false'); }); const s = $('d-' + b.dataset.to); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
-    case 'only': V.only = !V.only; b.closest('.dsec').classList.toggle('only-cargo', V.only); b.setAttribute('aria-checked', V.only); b.querySelector('.sw').classList.toggle('on', V.only); break;
-    case 'map': V.map = !V.map; { const m = detailEl.querySelector('.map'); m.classList.toggle('open', V.map); b.setAttribute('aria-expanded', V.map); b.firstChild.textContent = V.map ? 'Скрыть карту' : 'Показать карту'; } break;
-    case 'all': { const anyOpen = X.pts.some((p, i) => !V.closed[i]); X.pts.forEach((p, i) => { V.closed[i] = anyOpen; }); renderDetail(); const nb = detailEl.querySelector('[data-d="all"]'); if (nb) nb.focus(); break; }
-    case 'stop': { const i = +b.dataset.i; V.closed[i] = !V.closed[i]; b.closest('.stop').classList.toggle('closed', V.closed[i]); b.setAttribute('aria-expanded', !V.closed[i]); { const xa = detailEl.querySelector('[data-d="all"]'); const anyOpen = X.pts.some((p, j) => !V.closed[j]); const t = anyOpen ? 'Свернуть все точки' : 'Раскрыть все точки'; if (xa) { xa.setAttribute('aria-label', t); xa.title = t; xa.innerHTML = anyOpen ? EXPAND_ALL : COLLAPSED_ALL; } } break; }
     case 'seg': V.seg = b.dataset.seg; if (V.seg === 'tariff') V.edit = false; renderDetail(); if (V.seg === 'counter') { const f = $('dOffer'); if (f) { f.focus(); f.select(); } } break;
     case 'pay': V.pay = !V.pay; b.closest('.pay').classList.toggle('closed', !V.pay); b.setAttribute('aria-expanded', V.pay); break;
     case 'vat': S.vat = !S.vat; renderDetail(); break;
@@ -260,12 +320,6 @@ detailEl.addEventListener('click', (e) => {
     case 'odoc': { const i = +b.dataset.i; V.odocs[i] = !V.odocs[i]; b.closest('.doc').classList.toggle('open', V.odocs[i]); b.setAttribute('aria-expanded', V.odocs[i]); const ob = detailEl.querySelector('[data-d="oall"]'); if (ob) ob.outerHTML = oallBtn(); break; }
     case 'oall': { const anyOpen = Array.from({ length: ODOCS_N }, (x, i) => i).some((i) => V.odocs[i]); for (let i = 0; i < ODOCS_N; i++) V.odocs[i] = !anyOpen; renderDetail(); const nb = detailEl.querySelector('[data-d="oall"]'); if (nb) nb.focus(); break; }
     case 'doc': { const i = +b.dataset.i; V.docs[i] = !V.docs[i]; b.closest('.doc').classList.toggle('open', V.docs[i]); b.setAttribute('aria-expanded', V.docs[i]); break; }
-    case 'geo': {
-      const v = b.dataset.geo;
-      const done = () => { b.classList.add('done'); showTip(b, 'Скопировано'); clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('done'); hideInfo(); }, 1600); };
-      try { navigator.clipboard.writeText(v).then(done, done); } catch (err) { done(); }
-      break;
-    }
     case 'take': location.href = 'checkout.html?id=' + encodeURIComponent(o.id); break;
     case 'close': V.seg = 'tariff'; V.edit = false; V.offer = ''; renderDetail(); break;
     case 'edit': V.edit = true; renderDetail(); { const f = $('dOffer'); if (f) { f.focus(); f.select(); } } break;

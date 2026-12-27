@@ -57,7 +57,7 @@ function cardHTML(o) {
       '<div class="spec"><span class="bt">' + esc(o.body) + '</span><span class="reg">' + o.t + ' т | ' + o.m3 + ' м³ | ' + o.pl + ' плт</span><span class="when"><b>' + esc(o.cargo) + '</b> | ' + nf(o.kg) + ' кг</span></div>' +
     '</div></div>' +
     '<div class="vdiv"></div>' +
-    (trips ? '<div class="oright"><div class="prow"><span class="perkm">Стоимость перевозки</span><span class="price">' + money(price) + '</span></div>' +
+    (trips ? '<div class="oright"><div class="prow"><span class="perkm">Стоимость</span><span class="price">' + money(price) + '</span></div>' +
       '<div class="acts"><button type="button" class="cta" data-act="details" data-id="' + o.id + '">Подробнее</button></div></div>' :
     placement ? placementCardPanel(o, price) : '<div class="oright"><div class="badges">' +
       (o.urgent && o.fuel ? I.urgentFuel : o.urgent ? I.urgent : o.fuel ? I.fuel : '') +
@@ -158,13 +158,7 @@ function render() {
 }
 
 function applyChrome() {
-  document.documentElement.setAttribute('data-theme', S.theme);
-  const dark = S.theme === 'dark';
-  $('themeSw').classList.toggle('on', dark);
-  $('themeBtn').setAttribute('aria-checked', dark); $('themeBtnM').setAttribute('aria-checked', dark);
-  $('side').classList.toggle('open', S.nav);
-  document.body.classList.toggle('menu-open', S.nav);
-  $('navBtn').setAttribute('aria-expanded', S.nav); $('navBtn').setAttribute('aria-label', S.nav ? 'Свернуть меню' : 'Развернуть меню');
+  renderMenuShell(S.theme, S.nav);
 }
 
 let tt;

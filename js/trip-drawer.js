@@ -35,7 +35,8 @@ if (tripDrawer) {
     '<button type="button" class="fd-x" data-trip="close" aria-label="Закрыть перевозку" autofocus>' + closeIcon + '</button>' +
     '<h2 id="trip-heading">Перевозка</h2>' +
     '<details class="trip-options"><summary class="sq" aria-label="Действия с заявкой"><span aria-hidden="true">•••</span></summary>' +
-    '<div class="trip-menu"><button type="button" data-trip="reject">Отклонить</button></div></details>' +
+    '<div class="trip-menu"><button type="button" data-trip="reject">Отклонить</button>' +
+    '<button type="button" data-trip="delete">Удалить</button></div></details>' +
     '</header><div class="fd-body trip-body"><div class="trip-identity"></div>' +
     '<div class="trip-route-view"></div><section class="trip-section-view" hidden></section></div></div></section>';
   document.body.append(tripDrawer);
@@ -107,7 +108,10 @@ function openTripDrawer(order) {
   showTripSection('route');
   const options = tripDrawer.querySelector('.trip-options');
   options.open = false;
-  options.hidden = tripTab(S.taken[order.id]) !== 'active';
+  const status = tripTab(S.taken[order.id]);
+  options.hidden = status === 'completed';
+  options.querySelector('[data-trip="reject"]').hidden = status !== 'active';
+  options.querySelector('[data-trip="delete"]').hidden = status !== 'rejected';
   tripDrawer.querySelector('.trip-body').scrollTop = 0;
   closeDD();
   dpClose();
@@ -218,12 +222,12 @@ function showTripSection(section) {
   panel.hidden = section === 'route';
   const isChat = section === 'messages';
   panel.classList.toggle('trip-chat', isChat);
+  panel.classList.toggle('trip-order', section === 'order');
   tripDrawer.querySelector('.trip-identity').hidden = isChat;
   tripDrawer.querySelector('.trip-body').scrollTop = 0;
   if (panel.hidden) return;
 
   const { order, info } = tripDetails;
-  const booking = S.taken[order.id];
   if (section === 'messages') {
     panel.innerHTML = '<div class="trip-chat-top"><div class="trip-chat-header"><div class="trip-chat-contact">' +
       '<span class="ava" aria-hidden="true">' + esc(info.ini) + '</span><div><h3>' + esc(info.company) +
@@ -260,16 +264,128 @@ function showTripSection(section) {
     return;
   }
 
-  const fields = [
-    ['Маршрут', order.from + ' — ' + order.to],
-    ['Стоимость перевозки', money(listedPrice(order) * vatK())],
-    ['Тип кузова', bodyKind(order.body)],
-    ['Груз', order.cargo],
-    ['Водитель', booking.driver || 'Не указан'],
-    ['Машина', booking.truck || 'Не указана'],
+  renderTripOrder(panel, order, info, S.taken[order.id]);
+}
+
+function tripOrderFields(fields) {
+  return '<dl class="trip-order-fields">' + fields.map(([label, value, wide]) =>
+    '<div' + (wide ? ' class="trip-order-wide"' : '') + '><dt>' + label + '</dt><dd>' +
+    esc(value ?? '—') + '</dd></div>').join('') + '</dl>';
+}
+
+function tripVehicleFields(title, vehicle) {
+  const [registration, model] = (vehicle || '').split(' | ');
+  return '<h4>' + title + '</h4>' + tripOrderFields([
+    ['Рег. номер', registration || null],
+    ['Марка', model],
+  ]);
+}
+
+function tripPartyDetails(title, party) {
+  const details = typeof party === 'string' ? { name: party } : party;
+  const signature = details?.signature;
+  return '<div><h4>' + title + '</h4>' + tripOrderFields([
+    ['Организация', details?.name, true],
+    ['ИНН', details?.inn],
+    ['КПП', details?.kpp],
+  ]) + (signature ? '<div class="trip-order-signature"><span>Подписано</span><strong>' +
+    esc(details.name || '') + '</strong><span>' + esc(signature.signer || '') + '</span><span>' +
+    esc(signature.date || '') + '</span></div>' : '') + '</div>';
+}
+
+function renderTripOrder(panel, order, info, booking) {
+  const cargos = order.route?.filter((point) => point.operation === 'load').flatMap((point) => point.cargos || []) || [];
+  const uniqueCargoField = (key) => [...new Set(cargos.map((cargo) => cargo[key]).filter(Boolean))].join(', ') || null;
+  const quantity = cargos.length ? cargos.map((cargo) => [cargo.title, cargo.count].filter(Boolean).join(' — ')).join('\n') :
+    order.pl == null ? null : nf(order.pl) + ' плт.';
+  const routeState = { only: false, map: false, closed: {} };
+  const route = orderRouteHTML(order, info, listedPrice(order) * vatK(), tripCargoLines(info.pts[0])[0], routeState, true);
+  const manager = { ...demoPlacementManager, ...order.manager };
+  const bookedAt = booking?.bookedAt ? new Date(booking.bookedAt) : null;
+  const bookedDate = bookedAt && !Number.isNaN(bookedAt.getTime())
+    ? bookedAt.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+    : null;
+  const paymentTerm = !booking?.paymentTerm || booking.paymentTerm === 'Через 15 дней'
+    ? 'Оплата не позднее 15 рабочих дней'
+    : booking.paymentTerm;
+  const sections = [
+    ['Менеджер по заявке', [
+      ['ФИО', manager.name],
+      ['Мобильный телефон', manager.phone],
+      ['Email', manager.email],
+    ]],
+    ['Требования к транспорту', [
+      ['Тип кузова', bodyKind(order.body)],
+      ['Грузоподъёмность и объём', nf(order.t) + ' т · ' + nf(order.m3) + ' м³'],
+      ['Тип погрузки', order.loading || loadType(order.body)],
+      ['Температурный режим', tempMode(order.body)],
+    ], '<h4>Прочие условия</h4>' + tripOrderFields([
+      ['Дополнительно', order.conditions, true],
+      ['Дополнительное оборудование', order.equipment, true],
+    ])],
+    ['Груз', [
+      ['Количество', quantity],
+      ['Упаковка', uniqueCargoField('pack') || (order.pl ? 'Паллеты' : null)],
+      ['Категория груза', uniqueCargoField('category')],
+    ]],
+    ['Маршрут', null, route],
+    ['Оплата', [
+      ['Способ оплаты', booking?.paymentMethod],
+      ['Стоимость без учёта НДС', money(listedPrice(order))],
+      ['Срок оплаты', paymentTerm],
+    ]],
+    ['Подвижной состав', null,
+      tripVehicleFields('Машина', booking?.truck) + tripVehicleFields('Прицеп', booking?.trailer) +
+      '<h4>Водитель</h4>' + tripOrderFields([
+        ['ФИО', booking?.driver],
+        ['Дата рождения', booking?.driverBirthDate],
+        ['Водительское удостоверение', booking?.driverLicense],
+        ['Мобильный телефон', booking?.driverPhone],
+      ]) + (booking && tripTab(booking) === 'active' && (!booking.truck || !booking.trailer || !booking.driver)
+        ? '<p><a href="checkout.html?id=' + encodeURIComponent(order.id) +
+          '&amp;edit=fleet">Указать подвижной состав</a></p>'
+        : '')],
+    ['Реквизиты сторон', null, '<div class="trip-order-parties">' +
+      tripPartyDetails('Экспедитор', order.forwarder || info.company) +
+      tripPartyDetails('Перевозчик', booking?.carrier || order.carrier) + '</div>'],
   ];
-  panel.innerHTML = '<h3>Заявка</h3><div class="kvs">' + fields.map(([name, value]) =>
-    '<div class="kv"><span>' + name + '</span><b>' + esc(value) + '</b></div>').join('') + '</div>';
+  const contract = booking?.contract || order.contract;
+  panel.innerHTML = tripOrderFields([
+    ['К договору', contract?.replace(/\s+\(ООО «.*»\)$/, '')],
+    ['Дата и время оформления', bookedDate],
+  ]) + '<div class="trip-order-heading"><h4>Информация о заявке</h4>' +
+    '<button type="button" class="xall" data-trip="order-toggle" aria-controls="trip-order-sections"></button></div>' +
+    '<div id="trip-order-sections">' + sections.map(([title, fields, extra = '']) => {
+      const section = '<details class="trip-order-section" open><summary>' + title + CHEV24 + '</summary>' +
+        (fields ? tripOrderFields(fields) : '') + extra + '</details>';
+      return extra === route ? '<div class="trip-order-route-section">' + section +
+        '<div class="trip-order-route-controls">' + orderRouteCargoSwitch(routeState.only, true) +
+        orderRouteToggleButton(info.pts.length > 0) + '</div></div>' : section;
+    }).join('') + '</div>';
+
+  const routeElement = panel.querySelector('#trip-order-route');
+  const routeSection = routeElement.closest('.trip-order-route-section');
+  routeSection.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-d]');
+    if (button) handleOrderRouteAction(routeElement, button, routeState, routeSection);
+  });
+
+  const toggle = panel.querySelector('[data-trip="order-toggle"]');
+  const details = [...panel.querySelectorAll('.trip-order-section')];
+  const updateToggle = () => {
+    const expanded = details.some((section) => section.open);
+    const label = expanded ? 'Свернуть все разделы' : 'Раскрыть все разделы';
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    toggle.innerHTML = expanded ? EXPAND_ALL : COLLAPSED_ALL;
+  };
+  toggle.addEventListener('click', () => {
+    const open = !details.some((section) => section.open);
+    details.forEach((section) => { section.open = open; });
+    updateToggle();
+  });
+  details.forEach((section) => section.addEventListener('toggle', updateToggle));
+  updateToggle();
 }
 
 function tripChatCallHTML(order) {
@@ -395,6 +511,29 @@ function handleTripAction(event) {
       $('q').value = '';
       set({ ...emptyTripFilters, tab: 'rejected', q: '', from: '', to: '', day: '', body: '', cap: '', vol: '', wt: '', types: {} });
       hideDetail(true);
+      break;
+    }
+    case 'delete': {
+      const id = tripDetails.order.id;
+      if (tripTab(S.taken[id]) !== 'rejected') break;
+      target.closest('details').open = false;
+      if (!window.confirm('Удалить отклонённую заявку №' + id + ' из моих перевозок?')) {
+        tripDrawer.querySelector('.trip-options summary').focus();
+        break;
+      }
+      const taken = store.get('taken', {});
+      if (tripTab(taken[id]) !== 'rejected') break;
+      delete taken[id];
+      store.set('taken', taken);
+      S.taken = store.get('taken', {});
+      if (S.taken[id]) {
+        window.alert('Не удалось удалить заявку. Попробуйте ещё раз.');
+        break;
+      }
+      store.set(tripChecksKey(id), {});
+      tripChats.delete(id);
+      hideDetail(true);
+      render();
       break;
     }
     case 'point':
