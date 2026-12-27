@@ -69,9 +69,11 @@ function cardHTML(o) {
     '</div>') + mCardHTML(o, price, saved) + '</article>';
 }
 
-// empty «Отслеживаемые»: illustration (assets/img/empty-track.png) + CTA
-const EMPTY_TRACK_ILL = '<img class="eill" src="assets/img/empty-track.png" width="160" alt="">';
-const EMPTY_SEARCH_ILL = '<img class="eill" src="assets/img/empty-search.png" width="160" alt="">'; // «Ничего не нашлось»
+function emptyListCard(title, description, action = '') {
+  return '<div class="card empty"><img class="eill" src="assets/img/empty-search.png" width="160" alt="">' +
+    '<b>' + title + '</b><span>' + description + '</span>' + action + '</div>';
+}
+
 const EMPTY = {
   all: ['Ничего не нашлось', 'Уберите часть фильтров или выберите другой город.'],
   bids: ['Пока нет торгов', 'Предложите цену по заявке или заберите её сразу — она появится здесь.'],
@@ -89,7 +91,7 @@ function emptyTripList() {
   const description = hasTrips ? 'Проверьте номер заявки или сбросьте фильтры.' : tab.description;
   const action = hasTrips ? '<button type="button" class="ebtn" data-act="reset">Сбросить фильтры</button>' :
     S.tab === 'active' ? '<button type="button" class="big2" data-act="search">Перейти к поиску грузов</button>' : '';
-  return '<div class="card empty">' + EMPTY_SEARCH_ILL + '<b>' + title + '</b><span>' + description + '</span>' + action + '</div>';
+  return emptyListCard(title, description, action);
 }
 
 function syncTripFilters() {
@@ -118,7 +120,9 @@ function render() {
   $('found').textContent = trips ? 'Заявки · ' + l.length : 'Найдено ' + l.length + ' ' + plural(l.length);
   $('list').innerHTML = slice.length ? slice.map(cardHTML).join('') :
     trips ? emptyTripList() :
-    (function () { const E = EMPTY[S.tab] || EMPTY.all; return '<div class="card empty">' + (S.tab === 'track' ? EMPTY_TRACK_ILL : (S.tab === 'all' || (placement && S.tab !== 'published')) ? EMPTY_SEARCH_ILL : '') + '<b>' + E[0] + '</b><span>' + E[1] + '</span>' + (S.tab === 'track' ? '<button type="button" class="ebtn" data-act="track">Создать отслеживание</button>' : '') + ((S.tab === 'all' || S.tab === 'published') ? '<button type="button" class="reset" data-act="reset" style="margin-top:8px">Сбросить фильтры</button>' : '') + '</div>'; })();
+    emptyListCard(...(EMPTY[S.tab] || EMPTY.all),
+      S.tab === 'track' ? '<button type="button" class="ebtn" data-act="track">Создать отслеживание</button>' :
+      ['all', 'published'].includes(S.tab) ? '<button type="button" class="reset" data-act="reset" style="margin-top:8px">Сбросить фильтры</button>' : '');
   // pager
   const pg = $('pager');
   if (!l.length) { pg.hidden = true; } else {
